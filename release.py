@@ -13,6 +13,9 @@ index.html NetDue.html template.html.in styles.css app.mjs
 benchmark.mjs replay.mjs policy.mjs candidate.mjs live.mjs server.mjs
 policy.test.mjs server.test.mjs verify.py offline.py
 public-route.mjs public-route.test.mjs website.mjs check_website.py
+confidential-route.mjs confidential-route.test.mjs
+netlify.toml netlify/package.json netlify/package-lock.json netlify/preview.mjs
+netlify/preview.test.mjs netlify/functions/preview.mjs netlify/public/index.html
 codespace.mjs codespace.test.mjs .devcontainer/devcontainer.json .devcontainer/start.sh
 assets/README.md assets/mark.svg assets/route.webp assets/wordmark.svg
 captures/adaptive.json captures/check.json captures/contracts.json

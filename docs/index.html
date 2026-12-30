@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://li.quest https://status.kraken.com; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://li.quest https://status.kraken.com https://netdue-quotes.invalid; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Check if your USDT on BNB Smart Chain covers the minimum USDC you need on Base. No wallet or deposit address needed.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDU2IDQ4IiBmaWxsPSJub25lIj4KICA8cGF0aCBmaWxsPSIjMDA5Qjc1IiBkPSJNMS40IDQwLjUgMTMgNy43QTUuNiA1LjYgMCAwIDEgMTguMyA0aDkuM0wxNSAzOS43YTYuNSA2LjUgMCAwIDEtNi4xIDQuMkgzLjhhMi41NSAyLjU1IDAgMCAxLTIuNC0zLjRaIi8+CiAgPHBhdGggZmlsbD0iIzA3NTQ0NCIgZD0ibTEzIDcuNy4zLS42NUE1LjUgNS41IDAgMCAxIDE4LjI1IDRoNi4xYTQuNCA0LjQgMCAwIDEgMy45NiAyLjQ4TDQzLjEgMzhsLS42NSAxLjg3YTYuMSA2LjEgMCAwIDEtNS43NCA0LjA3aC01LjA4YTQuNTUgNC41NSAwIDAgMS00LjE3LTIuNjlMMTQuNjggMTIuNjdBNi4yIDYuMiAwIDAgMSAxMyA3LjdaIi8+CiAgPHBhdGggZmlsbD0iIzBBQkE4QyIgZD0iTTI4LjEgNDIuMjVjMS4zNi41NSAyLjQ0LS4zMyAzLjAyLTEuOTJMNDIuNTYgNy45OGE2IDYgMCAwIDEgNS42NS00aDQuNTRhMi4xNSAyLjE1IDAgMCAxIDIuMDQgMi44Nkw0My4yMyAzOS41NWE2LjU1IDYuNTUgMCAwIDEtNi4xNyA0LjM3SDMxLjZhNC41IDQuNSAwIDAgMS0zLjUtMS42N1oiLz4KPC9zdmc+Cg==">
@@ -245,9 +245,6 @@ dialog p,dialog li{font-size:15px;line-height:1.58;margin-top:10px}
 dialog ol{padding-left:19px}dialog li::marker{font-weight:670;color:var(--accent)}
 dialog h3{font-size:16px;letter-spacing:-.01em;margin:19px 0 -4px}
 .dialogLink{color:var(--accent);margin-top:14px;font-size:15px;min-height:38px}
-dialog a.privateLaunch{display:flex;gap:10px;align-items:center;justify-content:center;margin:17px 0 0;color:var(--surface);text-decoration:none}
-dialog #viewRecorded{width:100%;margin:8px 0 0}
-#privatePreview{color:var(--accent)}
 @media(max-width:670px){
   #mode.webModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   #mode.webModes button{min-width:0;white-space:normal}
@@ -729,33 +726,79 @@ async function publicPreview(goalText, { request = fetch, now = Date.now, signal
     signal?.removeEventListener('abort', cancel);
   }
 }
-// This file is inlined only in the public website. No wallet, profile or API key.
+// The web page receives only the signed quote service's minimal comparison data.
+// Browser storage, credentials and destination addresses are never used here.
+async function confidentialPreview(goal, {request = fetch, now = Date.now, signal} = {}) {
+  const fail = code => { throw new Error(code); };
+  if (typeof goal !== 'string' || !/^[1-9]\d{0,4}(?:\.\d{1,6})?$/.test(goal)) fail('INVALID_REQUEST');
+  const [whole, part = ''] = goal.split('.');
+  const target = BigInt(whole + part.padEnd(6,'0'));
+  if (target < 2500000n) fail('INVALID_REQUEST');
+  const start = now();
+  let response, data;
+  try {
+    response = await request('https://netdue-quotes.invalid/api/preview', {
+      method:'POST', body:JSON.stringify({goal}), headers:{'Content-Type':'application/json'},
+      cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', signal
+    });
+    if (response.status !== 429) data = await response.json();
+  } catch { fail('CONFIDENTIAL_UNAVAILABLE'); }
+  if (response.status === 429) fail('RATE_LIMIT');
+  if (!response.ok) {
+    const allowed = ['UNVERIFIED_QUOTE','MISSING_TERMS','INVALID_REQUEST','STATUS_UNAVAILABLE','STALE_QUOTE'];
+    fail(allowed.includes(data?.error) ? data.error : 'CONFIDENTIAL_UNAVAILABLE');
+  }
+  const end = now();
+  if (data?.kind !== 'confidential' || data.goal !== goal || !Number.isSafeInteger(data.expires) ||
+      !Array.isArray(data.rows) || data.rows.length !== 3) fail('UNVERIFIED_QUOTE');
+  if (end < start || end >= data.expires || data.expires > end + 65000) fail('STALE_QUOTE');
+  const unit = 10n ** 12n, cent = 10n ** 16n;
+  const nominal = target * unit;
+  let amount = nominal, previous = 0;
+  const rows = data.rows.map((row,index) => {
+    if (!row || row.amountIn !== String(amount) ||
+        ![row.amountOut, row.minAmountOut].every(n => typeof n === 'string' && /^[1-9]\d{0,44}$/.test(n)) ||
+        BigInt(row.minAmountOut) > BigInt(row.amountOut) || typeof row.at !== 'string') fail('UNVERIFIED_QUOTE');
+    const stamp = Date.parse(row.at);
+    if (!Number.isFinite(stamp) || stamp <= previous || stamp > end + 5000 || stamp < start - 15000 ||
+        stamp + 60000 < data.expires) fail('STALE_QUOTE');
+    previous = stamp;
+    if (index === 0) {
+      const divisor = BigInt(row.minAmountOut) * cent;
+      amount = ((target * nominal + divisor - 1n) / divisor + 1n) * cent;
+    }
+    return {amountIn:row.amountIn, amountOut:row.amountOut, minAmountOut:row.minAmountOut, at:row.at};
+  });
+  return {kind:'confidential', goal, rows, expires: Math.min(start + 60000,data.expires)};
+}
+// Inlined only on the public website. The 1Click credential stays on the server.
+function webInitialMode() {
+  return location.hash === '#confidential' ? 'privatePreview' : location.hash === '#recorded' ? 'demo' : 'new';
+}
 function setupWebsite() {
-  // A Codespace runs the same personal CLI checker and forwards a private port.
-  // The public website never receives its session, credentials or quote.
   const privateButton = document.createElement('button');
   privateButton.id = 'privatePreview';
-  privateButton.setAttribute('aria-haspopup','dialog');
   privateButton.innerHTML = icon('shield') + '<span>Confidential</span>';
-  const panel = document.createElement('div');
-  panel.id = 'confidential';
-  panel.hidden = true;
-  panel.innerHTML = `
-    <p>Check a confidential NEAR Intents conversion and a withdrawal to Base in your own private GitHub Codespace. No local installation or wallet needed.</p>
-    <ol>
-      <li>Sign in to GitHub and choose <b>Create codespace</b>. Setup runs automatically.</li>
-      <li>If NetDue doesn’t open, go to <b>Ports</b> and open <b>4197</b> in a browser. Keep it private.</li>
-      <li>Choose <b>Request fresh preview</b>. Open the breakdown to see the three <code>intents.far</code> withdrawal quotes. Try changing the spending limit.</li>
-    </ol>
-    <p class="hint">GitHub hosts the checker and may charge for usage beyond your allowance. Stop the Codespace when you finish.</p>
-    <a class="primary privateLaunch" href="https://codespaces.new/Crackdevs/NetDue?quickstart=1" target="_blank" rel="noopener noreferrer">Open GitHub Codespaces ${icon('arrow')}</a>
-    <button class="dialogLink" id="viewRecorded">Try a recorded example instead</button>
-    <p class="hint">Your budget stays in the browser. The provider sees trial amounts. A later payout on Base would be public.</p>`;
-  $('guide').append(panel);
-  helpTitles.confidential = 'Confidential preview';
-  privateButton.onclick = () => openGuide('confidential');
-  $('viewRecorded').onclick = () => {
+  privateButton.onclick = () => {
+    if (!confidentialMode()) switchTo('privatePreview');
+  };
+  $('mode').prepend($('new'));
+  $('new').after(privateButton);
+  $('mode').classList.add('webModes');
+  $('new').setAttribute('aria-label','Live quote');
+  $('new').querySelectorAll('span').forEach(span => span.textContent = 'Live quote');
+  window.addEventListener('hashchange', () => {
+    if (!['#confidential','#recorded',''].includes(location.hash)) return;
+    const next = webInitialMode();
+    if (mode !== next) switchTo(next);
+  });
+  $('howSetup').onclick = () => {
     $('guide').close();
+    privateButton.click();
+    privateButton.focus();
+  };
+  $('localHelp').textContent = 'Test a recorded route';
+  $('localHelp').onclick = () => {
     $('routeTrial')?.remove();
     switchTo('demo');
     choose(2);
@@ -764,40 +807,48 @@ function setupWebsite() {
     $('routeTrial').querySelector('summary').focus({ preventScroll:true });
     $('routeTrial').scrollIntoView({ block:'center', behavior:'instant' });
   };
-  $('howSetup').onclick = privateButton.onclick;
   Object.assign(errors, {
     NO_ROUTE:['No live quote','No route for this amount','NEAR Intents didn’t return a route. Try a different target, or check again later.'],
-    RATE_LIMIT:['Request limit reached','Please try again later','The provider limits repeated quotes from the same network. You can still use the recorded examples.'],
+    RATE_LIMIT:['Request limit reached','Please try again later','The provider limits repeated quotes. You can still use the recorded examples.'],
     STATUS_UNAVAILABLE:['Status unavailable','Base status unconfirmed','We couldn’t confirm Kraken’s USDC service on Base. Try again later.'],
     PREVIEW_UNAVAILABLE:['Live check unavailable','Couldn’t get a quote','Check your connection and try again. Your browser needs access to LI.FI and Kraken.'],
+    CONFIDENTIAL_UNAVAILABLE:['Confidential quote unavailable','Couldn’t get a confidential quote','Try again later or open a recorded example. No public quote was requested.'],
     MISSING_TERMS:['Cannot verify','Missing quote limits','The provider did not return the amounts needed to verify this route.'],
     STALE_QUOTE:['Refresh needed','This quote has expired','Get a new quote to check the current rate.']
   });
-  $('mode').prepend($('new'));
-  $('mode').addEventListener('click', () => {
-    if (mode !== 'demo') $('routeTrial')?.remove();
-  });
-  $('new').after(privateButton);
-  $('mode').classList.add('webModes');
-  $('new').setAttribute('aria-label','Live quote');
-  $('new').querySelectorAll('span').forEach(span => span.textContent = 'Live quote');
-  $('request').querySelector('.hint').textContent = 'Public route via LI.FI · No wallet needed';
-  const notes = $('privacyCopy').querySelectorAll('p');
-  notes[1].textContent = 'Your budget and deposit minimum stay in this tab. LI.FI sees trial amounts that reveal your target. LI.FI and Kraken receive network information such as your IP address.';
-  notes[2].textContent = 'This live route is public. Open Confidential to check a separate conversion and withdrawal in a private Codespace.';
   $('how').querySelector('p').textContent = 'NetDue checks how much USDT on BNB Smart Chain could cover the USDC you need on Base. No money moves.';
   const steps = $('how').querySelectorAll('li');
-  steps[1].textContent = 'Your browser checks Kraken’s USDC service on Base and asks LI.FI for a NEAR Intents route. It adjusts the USDT input, then compares two fresh estimates at that input.';
+  steps[1].textContent = 'Live quote uses LI.FI’s public route. Confidential asks NEAR 1Click for private settlement. We check Kraken’s USDC service on Base and compare two estimates for the same adjusted USDT input.';
   steps[2].textContent = 'The lower minimum must cover your target and the quoted input must fit your USDT limit. Network fees in BNB are separate.';
-  $('how').querySelectorAll('p')[1].textContent = 'Live quotes are public estimates. Recorded quotes show an earlier confidential route. Neither guarantees settlement or exchange credit.';
+  $('how').querySelectorAll('p')[1].textContent = 'Recorded quotes show earlier, expired withdrawal previews. No estimate guarantees settlement or exchange credit.';
   $('howSetup').textContent = 'Open confidential preview';
-  $('safety').querySelectorAll('p')[2].textContent = 'Your browser sends trial USDT amounts directly to LI.FI. The first equals your target in numbers. LI.FI and Kraken can see your network information. No wallet address is sent.';
-  $('safety').querySelectorAll('p')[3].textContent = 'Live quote uses a public route. Confidential runs the separate checker in GitHub Codespaces. It checks that each withdrawal names intents.far. The internal route keeps activity off public NEAR, while operators can still see details. Any Base payout would be public.';
-  $('install').querySelector('p').textContent = 'Live quotes work here without setup. To compare a confidential conversion and a separate withdrawal, run the local NEAR Intents checker from the source code.';
-  helpTitles.install = 'Confidential preview';
-  $('localHelp').textContent = 'Local setup';
+  $('safety').querySelectorAll('p')[2].textContent = 'Live quote shares trial amounts with LI.FI and network details with LI.FI and Kraken. Confidential sends your target to NetDue’s server. NEAR 1Click sees trial amounts and can infer your target.';
+  $('safety').querySelectorAll('p')[3].textContent = 'Confidential requests a swap on NEAR’s private shard. Operators can see the details. A BNB Smart Chain deposit and a Base payout would be public and could be linked by amount and timing.';
+}
+function webModeChanged() {
+  const confidential = confidentialMode();
+  $('privatePreview').setAttribute('aria-pressed', String(confidential));
+  $('howSetup').hidden = confidential;
+  if (mode !== 'demo') $('routeTrial')?.remove();
+  $('request').querySelector('.hint').textContent = confidential
+    ? 'Only your target goes to NetDue · No wallet needed'
+    : 'Public route via LI.FI · No wallet needed';
+  const notes = $('privacyCopy').querySelectorAll('p');
+  notes[1].textContent = confidential
+    ? 'Your budget and deposit minimum stay in this tab. NetDue’s server sees your target and network details. NEAR 1Click sees trial amounts and can infer your target.'
+    : mode === 'new' ? 'Your budget and deposit minimum stay in this tab. LI.FI sees trial amounts that reveal your target. LI.FI and Kraken receive network information such as your IP address.'
+    : 'Your entries stay in this tab. NetDue does not save them.';
+  notes[2].textContent = confidential
+    ? 'The swap would settle privately on NEAR. The deposit on BNB Smart Chain and payout on Base would be public.'
+    : mode === 'new' ? 'This route is public. Select Confidential to preview a swap with private settlement on NEAR.'
+    : '';
+  notes[2].hidden = !requestMode();
 }
 function webPrompt(waiting) {
+  if (confidentialMode()) {
+    if (waiting) return noResult('Checking 1Click','Checking confidential quotes…','We’ll compare two minimums for the same USDT amount.',true);
+    return noResult('Ready to check','Will the private route cover it?','Preview a swap with private settlement on NEAR. The deposit and payout would be public.',true);
+  }
   if (waiting) return noResult('Checking the route','Checking live quotes…','We’ll compare two minimums for the same USDT amount.',true);
   noResult('Ready to check','How much USDT will it take?','Enter what you need on Base and your spending limit. We’ll check the lowest quoted amount against your target.',true);
 }
@@ -807,12 +858,13 @@ function webAmounts(record) {
   return {record, low:BigInt(lower.minAmountOut), expected:BigInt(lower.amountOut),cost:BigInt(lower.amountIn)};
 }
 function webGas(record) {
+  if (record.kind === 'confidential') return 'NEAR 1Click · Confidential · BNB gas is separate.';
   const gas = record.rows[2].gasBNB;
   return 'NEAR Intents via LI.FI · ' + (gas == null ? 'BNB gas is separate.' : 'Gas extra, about ' + trimAmount(money(gas,18)) + ' BNB.');
 }
-function webPriceHelp(isPublic,label) {
+function webPriceHelp(quoted,label) {
   helpTitles.costInfo = label;
-  $('costInfo').querySelector('p').textContent = isPublic
+  $('costInfo').querySelector('p').textContent = quoted
     ? 'This is the USDT input we checked twice. The route may change. Gas is paid separately in BNB and is outside your USDT limit.'
     : 'This is the maximum USDT required for the conversion. The final spend may be lower. Both prices can change before settlement.';
 }
@@ -853,19 +905,21 @@ function recordedRouteTrial(record) {
   $('changeContract').onchange = update;
   update();
 }
-function webReceiptLabels(isPublic) {
-  if (isPublic) $('routeTrial')?.remove();
+function webReceiptLabels(record) {
+  const quoted = webEstimate(record);
+  if (quoted) $('routeTrial')?.remove();
   else recordedRouteTrial(activeRecord);
-  $('compTitle').textContent = isPublic ? 'Live route estimates' : 'Withdrawal quotes';
-  $('comparison').querySelector('table').setAttribute('aria-label', isPublic ? 'USDT inputs and USDC outputs' : 'Withdrawal previews in USDC');
+  $('compTitle').textContent = record.kind === 'confidential' ? 'Confidential quotes' : quoted ? 'Live route estimates' : 'Withdrawal quotes';
+  $('comparison').querySelector('table').setAttribute('aria-label', quoted ? 'USDT inputs and USDC outputs' : 'Withdrawal previews in USDC');
   const headers = $('comparison').querySelectorAll('th');
-  headers[1].textContent = isPublic ? 'Input · USDT' : 'Requested';
-  headers[2].textContent = isPublic ? 'Expected · USDC' : 'Expected';
-  headers[3].textContent = isPublic ? 'Minimum · USDC' : 'Minimum';
-  $('comparison').querySelector('.fullPrice span').textContent = isPublic ? 'Rechecked input' : 'Maximum up front';
+  headers[1].textContent = quoted ? 'Input · USDT' : 'Requested';
+  headers[2].textContent = quoted ? 'Expected · USDC' : 'Expected';
+  headers[3].textContent = quoted ? 'Minimum · USDC' : 'Minimum';
+  $('comparison').querySelector('.fullPrice span').textContent = quoted ? 'Rechecked input' : 'Maximum up front';
 }
 function webReceipt(record, threshold) {
-  $('when').textContent = 'Public route · ' + utc(record.rows[2].at);
+  const confidential = record.kind === 'confidential';
+  $('when').textContent = (confidential ? 'NEAR 1Click · ' : 'Public route · ') + utc(record.rows[2].at);
   $('against').textContent = 'Against ' + money(threshold);
   $('routeRows').innerHTML = record.rows.map((q,i) => {
     const pass = BigInt(q.minAmountOut) >= threshold;
@@ -874,11 +928,13 @@ function webReceipt(record, threshold) {
       pass,pass ? 'Meets minimum' : 'Falls short');
   }).join('');
   $('fullPrice').textContent = trimAmount(money(record.rows[2].amountIn,18)) + ' USDT';
-  $('repeatNote').textContent = 'We use the lower of the revised and rechecked minimums. The route allows 0.5% slippage. NetDue clears estimates after 60 seconds. ' + webGas(record);
+  $('repeatNote').textContent = 'We use the lower of the revised and rechecked minimums. ' + (confidential
+    ? 'This preview requests confidential settlement on NEAR. A deposit on BNB Smart Chain and payout on Base would be public. BNB gas is separate.'
+    : 'The route allows 0.5% slippage. NetDue clears estimates after 60 seconds. ' + webGas(record));
 }
 function webQuoteText(record) {
   const {low,cost} = webAmounts(record);
-  return ['NetDue · Public estimate from ' + record.rows[2].at,
+  return ['NetDue · ' + (record.kind === 'confidential' ? 'Confidential estimate' : 'Public estimate') + ' from ' + record.rows[2].at,
     'USDT on BNB Smart Chain → USDC on Base',
     'Quoted input ' + trimAmount(money(cost,18)) + ' USDT',
     'Revised minimum ' + money(record.rows[1].minAmountOut) + ' USDC',
@@ -1037,7 +1093,8 @@ const codespaceBuild = false && location.protocol === 'https:' &&
 const localBuild = false && (codespaceBuild || location.origin === 'http://127.0.0.1:4197');
 const webBuild = true && (location.protocol === 'https:' || location.hostname === '127.0.0.1');
 const canPreview = localBuild || webBuild;
-const expiryTime = record => record.kind === 'public' ? record.expires : planExpiresAt(record);
+const webEstimate = record => record?.kind === 'public' || record?.kind === 'confidential';
+const expiryTime = record => webEstimate(record) ? record.expires : planExpiresAt(record);
 let currentRequest;
 const valueOf = (id, places = 6) => {
   try { return parseUnits($(id).value.trim(), places); }
@@ -1048,12 +1105,14 @@ const utc = iso => new Date(iso).toISOString().slice(11, 19) + ' UTC';
 const icon = type => '<svg class="i" aria-hidden="true"><use href="#' + type + '"/></svg>';
 let mode = null, selected = 2, requestId = 0, busy = false;
 let live = null, failure = '', expiry, lastTarget = '', requests = 0;
-
+const confidentialMode = () => webBuild && mode === 'privatePreview';
+const requestMode = () => mode === 'new' || confidentialMode();
 
 const root = document.documentElement;
 const each = (q, fn) => document.querySelectorAll(q).forEach(fn);
 const defaults = () => ({ target:'250', cap:'256', floor:'2.50' });
 const edits = { own:{ target:'',cap:'',floor:'' }, new:defaults() };
+if (webBuild) edits.privatePreview = defaults();
 let demoDraft, showing = false, lastStatus = '', activeRecord;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const trimAmount = n => n.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
@@ -1063,7 +1122,7 @@ const milli = 10n ** 15n;
 const compactUSDT = n => money((n + milli / 2n) / milli, 3);
 
 function trace() {
-  $('trace').textContent = mode !== 'new'
+  $('trace').textContent = !requestMode()
     ? 'No amounts are sent in this mode.'
     : webBuild ? (requests ? 'Last target checked in this tab: ' + lastTarget + ' USDC.' : 'No live quote requested yet.')
     : requests ? 'Requests in this tab: ' + requests + '. The last request contained only your target of ' + lastTarget + ' USDC.'
@@ -1100,7 +1159,7 @@ function lowerPreview(revised, repeat) {
   return BigInt(revised.minAmountOut) < BigInt(repeat.minAmountOut) ? revised : repeat;
 }
 function quoteText(record) {
-  if (record.kind === 'public') return webQuoteText(record);
+  if (webEstimate(record)) return webQuoteText(record);
   const [initial,revised,conversion,repeat] = record.rows;
   const title = mode === 'demo' ? 'NetDue · Recorded example, 28 Dec 2026' : 'NetDue · Preview from ' + repeat.at;
   return [title, 'USDT on BNB Smart Chain → USDC on Base',
@@ -1113,7 +1172,7 @@ function quoteText(record) {
     'Preview only. Prices and exchange terms can change.'].join('\n');
 }
 $('copy').onclick = async () => {
-  if (mode === 'new') expire();
+  if (requestMode()) expire();
   if (!showing || !activeRecord) return;
   clearCopy();
   const version = copyVersion, quote = quoteText(activeRecord);
@@ -1164,8 +1223,8 @@ function showEvidence(record, threshold) {
   $('routeRows').replaceChildren();
   $('repeatNote').textContent = $('when').textContent = $('fullPrice').textContent = '';
   if (!record) return;
-  if (webBuild) webReceiptLabels(record.kind === 'public');
-  if (record.kind === 'public') return webReceipt(record, threshold);
+  if (webBuild) webReceiptLabels(record);
+  if (webEstimate(record)) return webReceipt(record, threshold);
   const [initial, revised, conversion, repeat] = record.rows;
   $('fullPrice').textContent = money(conversion.maxAmountIn,18) + ' USDT';
   $('when').textContent = (mode === 'demo' ? 'Recorded 28 Dec 2026' : 'Fresh preview · ' + utc(repeat.at)) + ' · USDC';
@@ -1205,7 +1264,7 @@ function noResult(status, head, message, neutral=false) {
   $('figures').replaceChildren();
   $('precise').textContent = $('caption').textContent = '';
   if ($('guide').open && !$('costInfo').hidden) $('guide').close();
-  $('fallback').hidden = mode !== 'new' || busy || neutral;
+  $('fallback').hidden = !requestMode() || busy || neutral;
   showEvidence(null);
   announce(status, message, (neutral ? 'neutral' : 'warning') + ' empty');
 }
@@ -1230,7 +1289,7 @@ function clearLive() {
   failure = '';
 }
 function expire() {
-  if (mode !== 'new' || !live) return;
+  if (!requestMode() || !live) return;
   const left = expiryTime(live) - Date.now();
   clearTimeout(expiry);
   if (left > 0) {
@@ -1262,7 +1321,7 @@ function comparison(goal, cap, floor) {
     if (busy) return noResult('Checking', 'Getting quotes…', 'This can take a minute. We’re checking public network status and requesting quotes with an empty test profile.', true);
     return noResult('Ready to check', 'Get a fresh quote', 'Choose your target, then request a preview. The service uses a temporary, empty profile and a random address.', true);
   }
-  if (record.kind === 'public') {
+  if (webEstimate(record)) {
     if (Date.now() >= record.expires || record.goal !== $('target').value) {
       clearLive();
       failure = 'STALE_QUOTE';
@@ -1307,7 +1366,7 @@ function fieldsValid() {
     if (!text && (!own || $('verified').checked)) msg = 'Enter an amount.';
     else if (text && parsed === null) msg = 'Use digits and up to ' + places + ' decimal places.';
     else if (parsed === 0n && id !== 'floor') msg = 'Enter an amount above zero.';
-    else if (text && mode === 'new' && id === 'target' && !validTarget()) msg = 'Enter 2.50 to 99999.999999 USDC.';
+    else if (text && requestMode() && id === 'target' && !validTarget()) msg = 'Enter 2.50 to 99999.999999 USDC.';
     else if (id === 'minOut' && text && valueOf('est') && parsed > valueOf('est')) msg = 'The minimum can’t exceed the expected amount.';
     invalid(id, msg);
     showFullInput($(id));
@@ -1325,13 +1384,15 @@ function render() {
   const goal = valueOf('target'), cap = valueOf('cap',18), floor = valueOf('floor');
   const demo = mode === 'demo', own = mode === 'own';
   $('floorHint').textContent = own ? 'Your exchange’s terms' : floor === 2500000n ? 'Kraken · Dec 2026' : 'Your minimum';
-  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…' : webBuild ? 'NEAR Intents via LI.FI' : codespaceBuild ? 'Confidential preview' : 'Local preview';
-  document.querySelector('.stamp use').setAttribute('href',demo ? '#calendar' : own ? '#lock' : '#bolt');
+  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…'
+    : confidentialMode() ? 'NEAR 1Click · Confidential' : webBuild ? 'NEAR Intents via LI.FI'
+    : codespaceBuild ? 'Confidential preview' : 'Local preview';
+  document.querySelector('.stamp use').setAttribute('href',demo ? '#calendar' : own ? '#lock' : confidentialMode() ? '#shield' : '#bolt');
   $('higher').hidden = !(goal && floor > goal);
   $('higher').textContent = $('higher').hidden ? '' : 'Your deposit minimum is higher. ' +
     (floor > 99999999999n ? 'This exceeds the fresh preview limit. Check your own quotes instead.'
       : floor < 2500000n ? 'Fresh previews start at 2.50 USDC. Requesting one shares the new target.'
-      : 'For a new quote, enter ' + trimAmount(money(floor)) + ' USDC as your target in ' + (webBuild ? 'Live quote' : 'Fresh preview') + '. This shares the new target.');
+      : 'For a new quote, enter ' + trimAmount(money(floor)) + ' USDC as your target in ' + (confidentialMode() ? 'Confidential' : webBuild ? 'Live quote' : 'Fresh preview') + '. This shares the new target.');
   $('tryCap').hidden = !demo;
   if (demo) {
     const example = samples[selected];
@@ -1339,12 +1400,12 @@ function render() {
     $('tryCap').innerHTML = 'Try ' + trial + ' USDT ' + icon('arrow');
     $('tryCap').onclick = () => { $('cap').value = trial; render(); };
   }
-  $('go').querySelector('span').textContent = busy ? 'Checking quotes…' : webBuild ? 'Get live quote' : 'Request fresh preview';
-  $('go').querySelector('use').setAttribute('href', busy ? '#refresh' : '#bolt');
+  $('go').querySelector('span').textContent = busy ? 'Checking quotes…' : confidentialMode() ? 'Get confidential quote' : webBuild ? 'Get live quote' : 'Request fresh preview';
+  $('go').querySelector('use').setAttribute('href', busy ? '#refresh' : confidentialMode() ? '#shield' : '#bolt');
   $('reset').disabled = busy;
   const { complete, bad } = fieldsValid();
   if (own && $('asset').value === 'other') return noResult('Network mismatch','Use native USDC on Base','The receiving asset and network both need to match.');
-  if (mode === 'new' && !validTarget()) return errorResult('INVALID_REQUEST');
+  if (requestMode() && !validTarget()) return errorResult('INVALID_REQUEST');
   if (!complete) {
     if (own && !bad && !$('verified').checked) return noResult('Enter your quote','What’s the minimum?','Use the minimum USDC from your withdrawal quote and the maximum USDT from your conversion quote. We’ll compare them here.',true);
     return noResult('Cannot verify','Check the highlighted fields','We need all the amounts. An estimate can’t replace a missing minimum or maximum.');
@@ -1365,7 +1426,7 @@ function render() {
       ? 'About ' + compactUSDT(difference) : trimAmount(money(difference,18));
     reason = (short ? reason : 'Minimum met.') + ' ' + delta + ' USDT over budget.';
   }
-  if (mode === 'new') $('scope').textContent = 'Recheck by ' + utc(expiryTime(live));
+  if (requestMode()) $('scope').textContent = 'Recheck by ' + utc(expiryTime(live));
   $('kicker').textContent = own ? 'Your quoted minimum' : 'Quoted minimum';
   $('headline').innerHTML = money(low) + ' <small>USDC</small>';
   const line = (label, n, unit) => '<div class="fig"><span>' + label + '</span><b>' + n + '<small> ' + unit + '</small></b></div>';
@@ -1374,20 +1435,20 @@ function render() {
   const rounded = compact && cost % milli !== 0n;
   const displayCost = rounded ? '<span aria-hidden="true">≈ ' + compactUSDT(cost) + '</span><span class="sr">' + exact + '</span>'
     : compact ? compactUSDT(cost) : trimAmount(exact);
-  const publicQuote = record?.kind === 'public';
-  const priceLabel = publicQuote ? 'Quoted input' : 'Maximum up front';
+  const quoted = webEstimate(record);
+  const priceLabel = quoted ? 'Quoted input' : 'Maximum up front';
   const explainMax = '<button id="costHelp" aria-haspopup="dialog" title="See exact amount">' + priceLabel + ' ' + icon('info') + '</button>';
   $('figures').innerHTML = (own ? line('Expected amount',money(expected),'USDC') : '') +
     line(explainMax,displayCost,'USDT') +
     line('Your spending limit',compact ? compactUSDT(cap) : trimAmount(money(cap,18)),'USDT');
-  $('precise').textContent = (publicQuote ? 'The quoted input is ' : 'This quote requires up to ') + exact + ' USDT.';
-  if (webBuild) webPriceHelp(publicQuote, priceLabel);
+  $('precise').textContent = (quoted ? 'The quoted input is ' : 'This quote requires up to ') + exact + ' USDT.';
+  if (webBuild) webPriceHelp(quoted, priceLabel);
   $('costHelp').onclick = () => openGuide('costInfo');
   $('costHelp').closest('.fig').onclick = e => {
     if (!e.target.closest('button') && !getSelection().toString()) $('costHelp').click();
   };
   $('caption').textContent = own ? 'Based on your entries. The quote source is unverified.' :
-    demo ? 'Past quote. Final spend can differ.' : publicQuote ? webGas(record) : 'The two prices can change before settlement.';
+    demo ? 'Past quote. Final spend can differ.' : quoted ? webGas(record) : 'The two prices can change before settlement.';
   $('fallback').hidden = true;
   showEvidence(record,threshold);
   announce(short && over ? 'Both limits missed' : short ? 'Minimum too low' : over ? 'Budget exceeded' :
@@ -1415,10 +1476,11 @@ function switchTo(next) {
   $('privacy').open = false;
   expand(false);
   $('target').readOnly = $('go').disabled = false;
+  if (webBuild) webModeChanged();
   ['demo','own','new'].forEach(k => $(k).setAttribute('aria-pressed',String(k===mode)));
   $('examples').hidden = mode !== 'demo';
   $('editable').hidden = mode === 'demo';
-  $('request').hidden = mode !== 'new';
+  $('request').hidden = !requestMode();
   $('extra').hidden = $('pair').hidden = mode !== 'own';
   $('inputs').classList.toggle('manualMode',mode === 'own');
   $('verified').checked = false;
@@ -1441,7 +1503,7 @@ function validTarget() {
   return /^[1-9]\d{0,4}(?:\.\d{1,6})?$/.test($('target').value) && valueOf('target') >= 2500000n;
 }
 $('go').onclick = async () => {
-  if (mode !== 'new' || !canPreview || busy) return;
+  if (!requestMode() || !canPreview || busy) return;
   if (!validTarget() || !valueOf('cap', 18) || valueOf('floor') === null) return render();
   const id = ++requestId, goal = $('target').value;
   clearLive();
@@ -1455,7 +1517,10 @@ $('go').onclick = async () => {
       const controller = currentRequest = new AbortController();
       const timer = setTimeout(() => controller.abort(), 35000);
       try {
-        const result = await publicPreview(goal, {signal:controller.signal});
+        const useConfidential = confidentialMode();
+        const preview = useConfidential ? confidentialPreview : publicPreview;
+        const result = await preview(goal, {signal:controller.signal});
+        if (result?.kind !== (useConfidential ? 'confidential' : 'public')) throw new Error('UNVERIFIED_QUOTE');
         if (id === requestId) live = result;
       } finally {
         clearTimeout(timer);
@@ -1472,7 +1537,10 @@ $('go').onclick = async () => {
     else if (data?.selection?.goalUSDC !== goal || !Array.isArray(data.rows) || data.rows.length !== 4) failure = 'UNVERIFIED_QUOTE';
     else live = { rows: data.rows, selection: data.selection };
   } catch (err) {
-    if (id === requestId) failure = webBuild && Object.hasOwn(errors,err?.message) ? err.message : 'PREVIEW_UNAVAILABLE';
+    if (id === requestId) {
+      failure = webBuild && Object.hasOwn(errors,err?.message) ? err.message : 'PREVIEW_UNAVAILABLE';
+      if (confidentialMode() && failure === 'PREVIEW_UNAVAILABLE') failure = 'CONFIDENTIAL_UNAVAILABLE';
+    }
   } finally {
     if (id === requestId) {
       busy = $('go').disabled = $('target').readOnly = false;
@@ -1573,8 +1641,7 @@ if (codespaceBuild) {
   $('how').querySelectorAll('p')[1].textContent = 'Your confidential preview runs in your GitHub Codespace. Recorded examples are expired. Stop the Codespace when you finish.';
   errors.PREVIEW_UNAVAILABLE[2] = 'Check that your Codespace is running and the forwarded port is still open, then try again.';
 }
-switchTo(webBuild ? (location.hash === '#recorded' ? 'demo' : 'new') : codespaceBuild || (localBuild && location.hash === '#fresh') ? 'new' : 'demo');
-if (webBuild && location.hash === '#confidential') openGuide('confidential');
+switchTo(webBuild ? webInitialMode() : codespaceBuild || (localBuild && location.hash === '#fresh') ? 'new' : 'demo');
 nearby();
 </script>
 </body>

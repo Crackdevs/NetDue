@@ -1,16 +1,18 @@
-"""Exercise the hosted checker in Chromium. Use --live to contact LI.FI and Kraken."""
+"""Exercise the hosted checker. The public and confidential live checks are opt-in."""
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 import os
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parent
 opts = argparse.ArgumentParser(description=__doc__)
 opts.add_argument('--url', help='Deployed HTTPS site. By default serve docs/ from a temporary loopback port.')
 opts.add_argument('--live', action='store_true', help='Make real, address-free route and status requests.')
+opts.add_argument('--confidential-live',action='store_true',help='Use the deployed NetDue 1Click preview endpoint.')
 opts.add_argument('--widths', type=int, nargs='+', default=[1280, 390, 320])
 opts.add_argument('--screens',type=Path)
 opts.add_argument('--expiry',action='store_true')
@@ -23,7 +25,7 @@ if args.screens:
 def check(browser,url,width):
     page = browser.new_page(viewport={'width':width,'height':900 if width>800 else 844},
                             reduced_motion='reduce',service_workers='block')
-    failures, requests = [], []
+    failures, requests, previews = [], [], []
     page.on('pageerror',lambda exc:failures.append(str(exc)[:150]))
     page.on('requestfailed',lambda r:print('failure',r.url.split('?')[0][:90],r.failure))
     page.on('console',lambda msg:print(msg.text[:220]) if msg.type=='error' else None)
@@ -31,11 +33,16 @@ def check(browser,url,width):
     def collect(req):
         if req.url.startswith(('https://status.kraken.com/','https://li.quest/')):
             requests.append(req)
+        if urlsplit(req.url).path == '/api/preview' and req.method != 'OPTIONS':
+            previews.append(req)
     page.on('request',collect)
     if not args.live:
         page.route('https://status.kraken.com/**', lambda r:r.fulfill(status=503,body='{}',
                    headers={'Access-Control-Allow-Origin':'*'}))
         page.route('https://li.quest/**',lambda r:r.abort())
+    if not args.confidential_live:
+        page.route('**/api/preview', lambda r:r.fulfill(status=503, json={'error':'CONFIDENTIAL_UNAVAILABLE'},
+                   headers={'Access-Control-Allow-Origin':'*'}))
     def fit():
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
     def snap(name):
@@ -47,22 +54,66 @@ def check(browser,url,width):
         expect(el('new')).to_have_attribute('aria-pressed','true')
         expect(el('go')).to_be_visible()
         expect(el('verdict')).to_have_text('Ready to check')
-        assert not requests and not failures,failures
+        assert not requests and not previews and not failures,failures
         fit()
         snap('start')
         el('privatePreview').click()
-        expect(el('confidential')).to_be_visible()
-        expect(el('confidential')).to_contain_text('4197')
-        expect(el('confidential')).to_contain_text('may charge')
-        expect(page.locator('a.privateLaunch')).to_have_attribute('href','https://codespaces.new/Crackdevs/NetDue?quickstart=1')
-        assert el('guide').evaluate('g=>g.scrollWidth<=g.clientWidth')
+        expect(el('privatePreview')).to_have_attribute('aria-pressed','true')
+        expect(el('new')).to_have_attribute('aria-pressed','false')
+        expect(el('scope')).to_have_text('NEAR 1Click · Confidential')
+        expect(el('go')).to_have_text('Get confidential quote')
+        expect(el('guide')).to_be_hidden()
+        expect(page.locator('a[href*="codespaces.new"]')).to_have_count(0)
+        fit()
         snap('private')
-        page.keyboard.press('Escape')
-        expect(el('confidential')).to_be_hidden()
+        el('new').click()
         page.goto(url.split('#')[0]+'#confidential')
+        expect(el('privatePreview')).to_have_attribute('aria-pressed','true')
         page.reload(wait_until='domcontentloaded')
-        expect(el('confidential')).to_be_visible()
-        el('viewRecorded').click()
+        expect(el('privatePreview')).to_have_attribute('aria-pressed','true')
+        assert not previews and not requests and not failures, failures
+        el('go').click()
+        expect(el('go')).to_be_enabled(timeout=44000)
+        print(width, 'confidential:',el('verdict').inner_text(),el('headline').inner_text(),flush=True)
+        assert len(previews)==1 and not requests, (len(previews),len(requests))
+        req=previews[0]
+        assert req.method=='POST' and req.post_data_json=={'goal':'250'} and not urlsplit(req.url).query
+        assert not {'authorization','cookie','x-api-key'}.intersection(req.all_headers())
+        snap('private-result')
+        fit()
+        if args.confidential_live:
+            expect(el('breakdown')).to_be_visible()
+            expect(el('caption')).to_contain_text('NEAR 1Click')
+            el('breakdown').click()
+            expect(el('compTitle')).to_have_text('Confidential quotes')
+            expect(page.locator('#routeRows tr')).to_have_count(3)
+            expect(el('routeTrial')).to_have_count(0)
+            expect(el('repeatNote')).to_contain_text('public')
+            fit()
+            snap('private-details')
+            el('cap').fill('1')
+            assert el('verdict').inner_text() in ('Both limits missed','Budget exceeded')
+            el('cap').fill('600')
+            el('floor').fill('999')
+            expect(el('verdict')).to_have_text('Minimum too low')
+            el('floor').fill('2.50')
+            if args.expiry and width==args.widths[0]:
+                expect(el('verdict')).to_have_text('Refresh needed',timeout=68000)
+                expect(el('breakdown')).to_be_hidden()
+                assert not el('routeRows').inner_text() and not el('fullPrice').inner_text()
+        else:
+            expect(el('verdict')).to_have_text('Confidential quote unavailable')
+            expect(el('breakdown')).to_be_hidden()
+            el('fallback').click()
+            expect(el('demo')).to_have_attribute('aria-pressed','true')
+        el('new').click()
+        expect(el('verdict')).to_have_text('Ready to check')
+        expect(el('breakdown')).to_be_hidden()
+        assert not el('routeRows').inner_text() and not el('fullPrice').inner_text()
+        el('privatePreview').click()
+        expect(el('verdict')).to_have_text('Ready to check')
+        assert len(previews)==1 and not requests
+        el('localHelp').click()
         expect(el('demo')).to_have_attribute('aria-pressed','true')
         expect(el('target')).to_have_value('250')
         expect(el('verdict')).to_have_text('Target and budget met')
@@ -109,6 +160,10 @@ def check(browser,url,width):
             assert len(requests)==1
             el('fallback').click()
         count=len(requests)
+        el('privatePreview').click()
+        expect(el('verdict')).to_have_text('Ready to check')
+        expect(el('breakdown')).to_be_hidden()
+        assert not el('routeRows').inner_text() and not el('fullPrice').inner_text()
         el('demo').click()
         expect(el('verdict')).to_have_text('Target and budget met')
         el('breakdown').click()
@@ -149,7 +204,7 @@ def check(browser,url,width):
         expect(el('routeTrial')).to_have_count(0)
         el('new').click()
         expect(el('verdict')).to_have_text('Ready to check')
-        assert len(requests)==count
+        assert len(requests)==count and len(previews)==1
         assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
         assert not failures,failures
         print('PASS',width,flush=True)

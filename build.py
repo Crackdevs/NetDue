@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
+# Replace only after the host is provisioned and the production key is installed.
+# Never send amounts to a guessed or unclaimed hostname.
+PREVIEW_ORIGIN = 'https://netdue-quotes.invalid'
 
 
 def read(name):
@@ -80,8 +83,10 @@ def build(review_dir=None, site_dir=None):
             raise ValueError("Use a separate website directory")
         site_dir.mkdir(exist_ok=True, parents=True)
         public = (page.replace("LOCAL_BUILD", "false").replace("WEB_BUILD", "true")
-                  .replace("default-src 'none'", "default-src 'none'; connect-src https://li.quest https://status.kraken.com")
-                  .replace("'use strict';", "'use strict';\n" + bundle("public-route.mjs") + "\n" + bundle("website.mjs"))
+                  .replace("default-src 'none'", "default-src 'none'; connect-src https://li.quest https://status.kraken.com " + PREVIEW_ORIGIN)
+                  .replace("'use strict';", "'use strict';\n" + "\n".join(bundle(f) for f in
+                           ("public-route.mjs", "confidential-route.mjs", "website.mjs")))
+                  .replace('NETDUE_PREVIEW_ORIGIN', PREVIEW_ORIGIN)
                   .replace('<button id="localHelp"', '<a href="https://github.com/Crackdevs/NetDue" rel="noopener noreferrer" target="_blank">Source code</a>'
                            '<a href="./NetDue-Pitch.mp4">Pitch video</a><button id="localHelp"'))
         (site_dir / "index.html").write_bytes(public.encode("utf-8"))

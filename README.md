@@ -4,38 +4,27 @@ Can a contractor get at least 250 native USDC on Base using USDT on BNB Smart Ch
 
 **[Get a live quote](https://crackdevs.github.io/NetDue/)** · [Confidential preview](https://crackdevs.github.io/NetDue/#confidential) · [Recorded example](https://crackdevs.github.io/NetDue/#recorded) · [Watch the product demo](https://crackdevs.github.io/NetDue/NetDue-Pitch.mp4)
 
-## Try the confidential preview in a browser
+## Check a confidential quote
 
-1. Open **[Confidential](https://crackdevs.github.io/NetDue/#confidential)** and choose **Open GitHub Codespaces**. Sign in and create or resume your own Codespace. The first setup installs the locked dependencies and starts the checker. No wallet, desktop app or project API key is needed.
-2. If the preview does not open automatically, choose **Ports** in the bottom panel, find **4197** and click **Open in Browser**. Keep the port [private](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace).
-3. Choose **Request fresh preview**. Allow a minute or more. In the breakdown, look for the initial, revised and repeated withdrawal minimums and the contract `intents.far`. Lower the budget below the quoted maximum and raise it again. In the browser’s Network panel, check that only the target went to `/check` and changing the budget made no new request.
-4. Stop your Codespace at [github.com/codespaces](https://github.com/codespaces) when finished. Delete it if you do not need the storage. GitHub may bill [compute and storage](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) beyond your allowance.
+1. Open **[Confidential](https://crackdevs.github.io/NetDue/#confidential)**, enter a 250 USDC target and a 256 USDT spending limit, and confirm the deposit minimum. No sign-in or wallet is needed.
+2. Choose **Get confidential quote** and open **View quote breakdown**. Compare the initial minimum with the revised and rechecked amounts.
+3. Lower the budget below the quoted input and raise it again. The result updates in the browser. In the Network panel, the only quote request should be one `POST /api/preview` with the body `{"goal":"250"}`. Your budget and deposit minimum stay in the tab.
 
-The public site links to a single-user checker running in your GitHub environment. It cannot run the Linux CLI on GitHub Pages. GitHub handles the target and hosts the temporary profile. Quote operators see trial amounts and can infer the target. The budget and deposit minimum stay in the browser. A payout on Base would be public. Keep any wallet or real account out of the Codespace. For a check on your own hardware, use the local instructions below.
+The NetDue server checks Kraken’s USDC service on Base and requests [NEAR 1Click dry quotes](https://docs.near-intents.org/api-reference/oneclick/request-a-swap-quote) with `EXACT_INPUT`, `confidentiality: "basic"` and random preview addresses. The official SDK verifies signed amounts and timestamps. The confidentiality flag is outside the SDK’s signed fields, so the server separately checks the echoed request over HTTPS. No transfer is initiated and no settlement is proven.
 
-**No GitHub account or provider unavailable?** [Try the dated example](https://crackdevs.github.io/NetDue/#recorded). Compare 255 and 256 USDT for a 250 USDC target. Open **View quote breakdown** and expand **Test the confidential route**. Change the last contract on a copy to `intents.near`. The contract check rejects it with `CHECK_DESTINATION` at exactly the same prices. Change it back to `intents.far` to see all three match. These prices have expired. No network quote is made.
+NetDue’s server sees the target and network metadata. 1Click sees trial amounts and can infer the target. [Confidential settlement](https://docs.near-intents.org/integration/distribution-channels/1click-api/quickstart/confidential-swaps) would keep the swap off the public NEAR ledger. Operators can still see details. The deposit on BNB Smart Chain and payout on Base would be public and potentially linkable by amount and timing.
 
-### Why a payer would use this
+## Compare the public route
 
-The payment team can check a contractor’s net amount without disclosing its ceiling to a quote service. Keeping the budget in the browser works on every route. The confidential route adds a separate property. It keeps internal activity off the public NEAR ledger. NetDue checks that the quoted route still has that property after the amount has changed. A real payment could still be linked to public deposits and withdrawals by amount and timing.
+**Live quote** uses a public [LI.FI route](https://docs.li.fi/introduction/user-flows-and-examples/requesting-route-fetching-quote) restricted to NEAR Intents. Choose **Get live quote** to contact LI.FI and Kraken directly. Both receive network metadata. The first trial amount sent to LI.FI equals your numerical target.
 
-The working scope is pre-payment checks. The public page never holds a shared provider profile. Directly embedding 1Click confidential quotes would require [provider registration and access](https://docs.near-intents.org/security-compliance/terms-of-service). No registration or production access is claimed here.
+Both web modes use 0.5% slippage. NetDue revises the input from the first quoted minimum, rounds up to cents and adds one cent. At that input, the lower of two fresh minimums must cover both the target and the deposit minimum. The quoted input must fit the budget. **BNB gas is separate.** Estimates clear within 60 seconds. If a provider is unavailable, NetDue shows the failure and leaves the choice of another mode to you.
 
-## Get a live quote on the website
+## Test an expired withdrawal quote
 
-Enter your USDC target, USDT spending limit and receiving exchange’s deposit minimum. Choose **Get live quote**, then **View quote breakdown**. Change the spending limit or deposit minimum to recalculate in the browser. Only the button requests new estimates.
+Choose **Test a recorded route** in the website footer or open the [recorded example](https://crackdevs.github.io/NetDue/#recorded) and expand **View quote breakdown** → **Test the confidential route**. Change the final contract on a copy to `intents.near`. The check returns `CHECK_DESTINATION` at identical prices. Restore `intents.far` to see all three match. Run `node replay.mjs` to reproduce this check offline.
 
-The website checks Kraken’s public USDC service status on Base and requests an address-free [LI.FI route](https://docs.li.fi/introduction/user-flows-and-examples/requesting-route-fetching-quote) restricted to the NEAR Intents bridge. Your browser sends trial USDT amounts directly to LI.FI. The first equals your numerical target. LI.FI can infer the target, and both providers see network metadata. The spending limit and deposit minimum stay in the tab. No wallet or transaction data is requested.
-
-NetDue estimates a revised input from the initial minimum, rounds up to cents and adds one cent. Two fresh requests at that fixed input use 0.5% slippage. The lower quoted output must meet the higher of the target and deposit minimum. The input must fit the USDT cap. **BNB gas is separate.** The website clears estimates within 60 seconds. Routes depend on amount, liquidity, provider availability and [request limits](https://docs.li.fi/api-reference/rate-limits). If a route is unavailable the website explains the failure. It never substitutes historical prices.
-
-The web estimate is a public cross-chain route. The separate Codespaces and local previews and the recorded examples below use a confidential conversion and a withdrawal. Their quotes can differ. Neither flow signs a payment or confirms exchange credit.
-
-## How to check the confidential route
-
-Open **View quote breakdown** in the 250 USDC example. The initial, revised and repeated withdrawal quotes all name `intents.far`. NetDue requires this NEAR Intents contract for every withdrawal preview. A cheaper quote on a different route cannot pass the check. Run `node replay.mjs` with Node.js 24 to see the three contract names. In each example, the replay changes the final contract on a copy and gets `CHECK_DESTINATION` with identical prices.
-
-This checks the provider’s quote fields. It does not prove that a confidential transfer happened. NetDue uses a random preview destination, never signs a payment and charges no fees. The user’s budget and exchange minimum stay in the browser. The privacy section below explains who can see the rest.
+Only the recorded examples and optional CLI service check three `intents.far` withdrawals around a separate conversion quote. The web previews compare cross-chain estimates. The prices can differ and no preview confirms exchange credit.
 
 ## Try the offline app
 
@@ -52,7 +41,11 @@ Switching modes retains drafts in this tab and clears the confirmation checkbox.
 
 The folded N, custom lettering, token illustration and image prompt are in `assets/`. Both builds embed the assets. All text uses the system font.
 
-## Request a local confidential preview
+## Optional CLI preview
+
+### GitHub Codespaces for source users
+
+[Create or resume a Codespace](https://codespaces.new/Crackdevs/NetDue?quickstart=1). If NetDue does not open automatically, open **Ports** → **4197** in your browser. Keep the port [private](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace) and choose **Request fresh preview**. GitHub hosts the checker and temporary profile and processes your target. Stop and delete the Codespace when finished to limit [compute and storage costs](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
 
 ### Windows launcher
 
@@ -118,20 +111,25 @@ Alternatively set `NETDUE_CHROMIUM` to a Chrome or Chromium executable. Both scr
 
 ## Build and test the website
 
-Run the following from the Git checkout with Python and Playwright installed. The pitch video already lives in `docs/`. For a source-only archive, add your own `docs/NetDue-Pitch.mp4`.
+The GitHub Pages frontend uses `docs/`. The confidential endpoint is a separate Node function in `netlify/functions/preview.mjs` backed by `netlify/preview.mjs` and the official 1Click SDK 0.1.26. Set `NETDUE_NEAR_1CLICK` as a production Functions secret in Netlify. Keep it out of source, HTML and browser settings. The function accepts the origin `https://crackdevs.github.io` only. Set `PREVIEW_ORIGIN` in `build.py` to the function host before building.
 
 ```sh
+npm ci --prefix netlify --ignore-scripts
+npm run test:service
 python build.py --site-dir docs
-node --test public-route.test.mjs
+node --test public-route.test.mjs confidential-route.test.mjs
 python check_website.py
-python check_website.py --live --expiry
 ```
 
-The browser test simulates an unavailable status feed by default. Only `--live` contacts the providers. Use `--url https://crackdevs.github.io/NetDue/` to check the published site. GitHub Pages serves only `main:/docs`. Rebuild that folder whenever you change the frontend. The local server is never deployed.
+The browser test simulates provider failures by default. To test a configured site, use `--live` for LI.FI, `--confidential-live` for 1Click, or both. The confidential test requires the allowed Pages origin.
+
+```sh
+python check_website.py --url https://crackdevs.github.io/NetDue/ --live --confidential-live --expiry
+```
 
 ## Package the offline demo
 
-Run `python release.py --out ../release --pitch docs/NetDue-Pitch.mp4` to regenerate the offline pages, check the source archive and build `NetDue-Website.zip`. This offline package contains the recorded and manual checker as `index.html`, a source download and the video. For the hosted version with live quotes and the Codespaces link, deploy `docs/`. Keep the Windows runtime private. Its build instructions are in [windows/BUILD.md](windows/BUILD.md).
+Run `python release.py --out ../release --pitch docs/NetDue-Pitch.mp4` with a local pitch video. This builds `NetDue-Website.zip` with the recorded and manual checker, a source download and the video. Keep the Windows runtime private. Its build instructions are in [windows/BUILD.md](windows/BUILD.md).
 
 ## References
 

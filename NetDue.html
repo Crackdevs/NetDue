@@ -245,9 +245,6 @@ dialog p,dialog li{font-size:15px;line-height:1.58;margin-top:10px}
 dialog ol{padding-left:19px}dialog li::marker{font-weight:670;color:var(--accent)}
 dialog h3{font-size:16px;letter-spacing:-.01em;margin:19px 0 -4px}
 .dialogLink{color:var(--accent);margin-top:14px;font-size:15px;min-height:38px}
-dialog a.privateLaunch{display:flex;gap:10px;align-items:center;justify-content:center;margin:17px 0 0;color:var(--surface);text-decoration:none}
-dialog #viewRecorded{width:100%;margin:8px 0 0}
-#privatePreview{color:var(--accent)}
 @media(max-width:670px){
   #mode.webModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   #mode.webModes button{min-width:0;white-space:normal}
@@ -750,7 +747,8 @@ const codespaceBuild = false && location.protocol === 'https:' &&
 const localBuild = false && (codespaceBuild || location.origin === 'http://127.0.0.1:4197');
 const webBuild = false && (location.protocol === 'https:' || location.hostname === '127.0.0.1');
 const canPreview = localBuild || webBuild;
-const expiryTime = record => record.kind === 'public' ? record.expires : planExpiresAt(record);
+const webEstimate = record => record?.kind === 'public' || record?.kind === 'confidential';
+const expiryTime = record => webEstimate(record) ? record.expires : planExpiresAt(record);
 let currentRequest;
 const valueOf = (id, places = 6) => {
   try { return parseUnits($(id).value.trim(), places); }
@@ -761,12 +759,14 @@ const utc = iso => new Date(iso).toISOString().slice(11, 19) + ' UTC';
 const icon = type => '<svg class="i" aria-hidden="true"><use href="#' + type + '"/></svg>';
 let mode = null, selected = 2, requestId = 0, busy = false;
 let live = null, failure = '', expiry, lastTarget = '', requests = 0;
-
+const confidentialMode = () => webBuild && mode === 'privatePreview';
+const requestMode = () => mode === 'new' || confidentialMode();
 
 const root = document.documentElement;
 const each = (q, fn) => document.querySelectorAll(q).forEach(fn);
 const defaults = () => ({ target:'250', cap:'256', floor:'2.50' });
 const edits = { own:{ target:'',cap:'',floor:'' }, new:defaults() };
+if (webBuild) edits.privatePreview = defaults();
 let demoDraft, showing = false, lastStatus = '', activeRecord;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const trimAmount = n => n.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
@@ -776,7 +776,7 @@ const milli = 10n ** 15n;
 const compactUSDT = n => money((n + milli / 2n) / milli, 3);
 
 function trace() {
-  $('trace').textContent = mode !== 'new'
+  $('trace').textContent = !requestMode()
     ? 'No amounts are sent in this mode.'
     : webBuild ? (requests ? 'Last target checked in this tab: ' + lastTarget + ' USDC.' : 'No live quote requested yet.')
     : requests ? 'Requests in this tab: ' + requests + '. The last request contained only your target of ' + lastTarget + ' USDC.'
@@ -813,7 +813,7 @@ function lowerPreview(revised, repeat) {
   return BigInt(revised.minAmountOut) < BigInt(repeat.minAmountOut) ? revised : repeat;
 }
 function quoteText(record) {
-  if (record.kind === 'public') return webQuoteText(record);
+  if (webEstimate(record)) return webQuoteText(record);
   const [initial,revised,conversion,repeat] = record.rows;
   const title = mode === 'demo' ? 'NetDue · Recorded example, 28 Dec 2026' : 'NetDue · Preview from ' + repeat.at;
   return [title, 'USDT on BNB Smart Chain → USDC on Base',
@@ -826,7 +826,7 @@ function quoteText(record) {
     'Preview only. Prices and exchange terms can change.'].join('\n');
 }
 $('copy').onclick = async () => {
-  if (mode === 'new') expire();
+  if (requestMode()) expire();
   if (!showing || !activeRecord) return;
   clearCopy();
   const version = copyVersion, quote = quoteText(activeRecord);
@@ -877,8 +877,8 @@ function showEvidence(record, threshold) {
   $('routeRows').replaceChildren();
   $('repeatNote').textContent = $('when').textContent = $('fullPrice').textContent = '';
   if (!record) return;
-  if (webBuild) webReceiptLabels(record.kind === 'public');
-  if (record.kind === 'public') return webReceipt(record, threshold);
+  if (webBuild) webReceiptLabels(record);
+  if (webEstimate(record)) return webReceipt(record, threshold);
   const [initial, revised, conversion, repeat] = record.rows;
   $('fullPrice').textContent = money(conversion.maxAmountIn,18) + ' USDT';
   $('when').textContent = (mode === 'demo' ? 'Recorded 28 Dec 2026' : 'Fresh preview · ' + utc(repeat.at)) + ' · USDC';
@@ -918,7 +918,7 @@ function noResult(status, head, message, neutral=false) {
   $('figures').replaceChildren();
   $('precise').textContent = $('caption').textContent = '';
   if ($('guide').open && !$('costInfo').hidden) $('guide').close();
-  $('fallback').hidden = mode !== 'new' || busy || neutral;
+  $('fallback').hidden = !requestMode() || busy || neutral;
   showEvidence(null);
   announce(status, message, (neutral ? 'neutral' : 'warning') + ' empty');
 }
@@ -943,7 +943,7 @@ function clearLive() {
   failure = '';
 }
 function expire() {
-  if (mode !== 'new' || !live) return;
+  if (!requestMode() || !live) return;
   const left = expiryTime(live) - Date.now();
   clearTimeout(expiry);
   if (left > 0) {
@@ -975,7 +975,7 @@ function comparison(goal, cap, floor) {
     if (busy) return noResult('Checking', 'Getting quotes…', 'This can take a minute. We’re checking public network status and requesting quotes with an empty test profile.', true);
     return noResult('Ready to check', 'Get a fresh quote', 'Choose your target, then request a preview. The service uses a temporary, empty profile and a random address.', true);
   }
-  if (record.kind === 'public') {
+  if (webEstimate(record)) {
     if (Date.now() >= record.expires || record.goal !== $('target').value) {
       clearLive();
       failure = 'STALE_QUOTE';
@@ -1020,7 +1020,7 @@ function fieldsValid() {
     if (!text && (!own || $('verified').checked)) msg = 'Enter an amount.';
     else if (text && parsed === null) msg = 'Use digits and up to ' + places + ' decimal places.';
     else if (parsed === 0n && id !== 'floor') msg = 'Enter an amount above zero.';
-    else if (text && mode === 'new' && id === 'target' && !validTarget()) msg = 'Enter 2.50 to 99999.999999 USDC.';
+    else if (text && requestMode() && id === 'target' && !validTarget()) msg = 'Enter 2.50 to 99999.999999 USDC.';
     else if (id === 'minOut' && text && valueOf('est') && parsed > valueOf('est')) msg = 'The minimum can’t exceed the expected amount.';
     invalid(id, msg);
     showFullInput($(id));
@@ -1038,13 +1038,15 @@ function render() {
   const goal = valueOf('target'), cap = valueOf('cap',18), floor = valueOf('floor');
   const demo = mode === 'demo', own = mode === 'own';
   $('floorHint').textContent = own ? 'Your exchange’s terms' : floor === 2500000n ? 'Kraken · Dec 2026' : 'Your minimum';
-  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…' : webBuild ? 'NEAR Intents via LI.FI' : codespaceBuild ? 'Confidential preview' : 'Local preview';
-  document.querySelector('.stamp use').setAttribute('href',demo ? '#calendar' : own ? '#lock' : '#bolt');
+  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…'
+    : confidentialMode() ? 'NEAR 1Click · Confidential' : webBuild ? 'NEAR Intents via LI.FI'
+    : codespaceBuild ? 'Confidential preview' : 'Local preview';
+  document.querySelector('.stamp use').setAttribute('href',demo ? '#calendar' : own ? '#lock' : confidentialMode() ? '#shield' : '#bolt');
   $('higher').hidden = !(goal && floor > goal);
   $('higher').textContent = $('higher').hidden ? '' : 'Your deposit minimum is higher. ' +
     (floor > 99999999999n ? 'This exceeds the fresh preview limit. Check your own quotes instead.'
       : floor < 2500000n ? 'Fresh previews start at 2.50 USDC. Requesting one shares the new target.'
-      : 'For a new quote, enter ' + trimAmount(money(floor)) + ' USDC as your target in ' + (webBuild ? 'Live quote' : 'Fresh preview') + '. This shares the new target.');
+      : 'For a new quote, enter ' + trimAmount(money(floor)) + ' USDC as your target in ' + (confidentialMode() ? 'Confidential' : webBuild ? 'Live quote' : 'Fresh preview') + '. This shares the new target.');
   $('tryCap').hidden = !demo;
   if (demo) {
     const example = samples[selected];
@@ -1052,12 +1054,12 @@ function render() {
     $('tryCap').innerHTML = 'Try ' + trial + ' USDT ' + icon('arrow');
     $('tryCap').onclick = () => { $('cap').value = trial; render(); };
   }
-  $('go').querySelector('span').textContent = busy ? 'Checking quotes…' : webBuild ? 'Get live quote' : 'Request fresh preview';
-  $('go').querySelector('use').setAttribute('href', busy ? '#refresh' : '#bolt');
+  $('go').querySelector('span').textContent = busy ? 'Checking quotes…' : confidentialMode() ? 'Get confidential quote' : webBuild ? 'Get live quote' : 'Request fresh preview';
+  $('go').querySelector('use').setAttribute('href', busy ? '#refresh' : confidentialMode() ? '#shield' : '#bolt');
   $('reset').disabled = busy;
   const { complete, bad } = fieldsValid();
   if (own && $('asset').value === 'other') return noResult('Network mismatch','Use native USDC on Base','The receiving asset and network both need to match.');
-  if (mode === 'new' && !validTarget()) return errorResult('INVALID_REQUEST');
+  if (requestMode() && !validTarget()) return errorResult('INVALID_REQUEST');
   if (!complete) {
     if (own && !bad && !$('verified').checked) return noResult('Enter your quote','What’s the minimum?','Use the minimum USDC from your withdrawal quote and the maximum USDT from your conversion quote. We’ll compare them here.',true);
     return noResult('Cannot verify','Check the highlighted fields','We need all the amounts. An estimate can’t replace a missing minimum or maximum.');
@@ -1078,7 +1080,7 @@ function render() {
       ? 'About ' + compactUSDT(difference) : trimAmount(money(difference,18));
     reason = (short ? reason : 'Minimum met.') + ' ' + delta + ' USDT over budget.';
   }
-  if (mode === 'new') $('scope').textContent = 'Recheck by ' + utc(expiryTime(live));
+  if (requestMode()) $('scope').textContent = 'Recheck by ' + utc(expiryTime(live));
   $('kicker').textContent = own ? 'Your quoted minimum' : 'Quoted minimum';
   $('headline').innerHTML = money(low) + ' <small>USDC</small>';
   const line = (label, n, unit) => '<div class="fig"><span>' + label + '</span><b>' + n + '<small> ' + unit + '</small></b></div>';
@@ -1087,20 +1089,20 @@ function render() {
   const rounded = compact && cost % milli !== 0n;
   const displayCost = rounded ? '<span aria-hidden="true">≈ ' + compactUSDT(cost) + '</span><span class="sr">' + exact + '</span>'
     : compact ? compactUSDT(cost) : trimAmount(exact);
-  const publicQuote = record?.kind === 'public';
-  const priceLabel = publicQuote ? 'Quoted input' : 'Maximum up front';
+  const quoted = webEstimate(record);
+  const priceLabel = quoted ? 'Quoted input' : 'Maximum up front';
   const explainMax = '<button id="costHelp" aria-haspopup="dialog" title="See exact amount">' + priceLabel + ' ' + icon('info') + '</button>';
   $('figures').innerHTML = (own ? line('Expected amount',money(expected),'USDC') : '') +
     line(explainMax,displayCost,'USDT') +
     line('Your spending limit',compact ? compactUSDT(cap) : trimAmount(money(cap,18)),'USDT');
-  $('precise').textContent = (publicQuote ? 'The quoted input is ' : 'This quote requires up to ') + exact + ' USDT.';
-  if (webBuild) webPriceHelp(publicQuote, priceLabel);
+  $('precise').textContent = (quoted ? 'The quoted input is ' : 'This quote requires up to ') + exact + ' USDT.';
+  if (webBuild) webPriceHelp(quoted, priceLabel);
   $('costHelp').onclick = () => openGuide('costInfo');
   $('costHelp').closest('.fig').onclick = e => {
     if (!e.target.closest('button') && !getSelection().toString()) $('costHelp').click();
   };
   $('caption').textContent = own ? 'Based on your entries. The quote source is unverified.' :
-    demo ? 'Past quote. Final spend can differ.' : publicQuote ? webGas(record) : 'The two prices can change before settlement.';
+    demo ? 'Past quote. Final spend can differ.' : quoted ? webGas(record) : 'The two prices can change before settlement.';
   $('fallback').hidden = true;
   showEvidence(record,threshold);
   announce(short && over ? 'Both limits missed' : short ? 'Minimum too low' : over ? 'Budget exceeded' :
@@ -1128,10 +1130,11 @@ function switchTo(next) {
   $('privacy').open = false;
   expand(false);
   $('target').readOnly = $('go').disabled = false;
+  if (webBuild) webModeChanged();
   ['demo','own','new'].forEach(k => $(k).setAttribute('aria-pressed',String(k===mode)));
   $('examples').hidden = mode !== 'demo';
   $('editable').hidden = mode === 'demo';
-  $('request').hidden = mode !== 'new';
+  $('request').hidden = !requestMode();
   $('extra').hidden = $('pair').hidden = mode !== 'own';
   $('inputs').classList.toggle('manualMode',mode === 'own');
   $('verified').checked = false;
@@ -1154,7 +1157,7 @@ function validTarget() {
   return /^[1-9]\d{0,4}(?:\.\d{1,6})?$/.test($('target').value) && valueOf('target') >= 2500000n;
 }
 $('go').onclick = async () => {
-  if (mode !== 'new' || !canPreview || busy) return;
+  if (!requestMode() || !canPreview || busy) return;
   if (!validTarget() || !valueOf('cap', 18) || valueOf('floor') === null) return render();
   const id = ++requestId, goal = $('target').value;
   clearLive();
@@ -1168,7 +1171,10 @@ $('go').onclick = async () => {
       const controller = currentRequest = new AbortController();
       const timer = setTimeout(() => controller.abort(), 35000);
       try {
-        const result = await publicPreview(goal, {signal:controller.signal});
+        const useConfidential = confidentialMode();
+        const preview = useConfidential ? confidentialPreview : publicPreview;
+        const result = await preview(goal, {signal:controller.signal});
+        if (result?.kind !== (useConfidential ? 'confidential' : 'public')) throw new Error('UNVERIFIED_QUOTE');
         if (id === requestId) live = result;
       } finally {
         clearTimeout(timer);
@@ -1185,7 +1191,10 @@ $('go').onclick = async () => {
     else if (data?.selection?.goalUSDC !== goal || !Array.isArray(data.rows) || data.rows.length !== 4) failure = 'UNVERIFIED_QUOTE';
     else live = { rows: data.rows, selection: data.selection };
   } catch (err) {
-    if (id === requestId) failure = webBuild && Object.hasOwn(errors,err?.message) ? err.message : 'PREVIEW_UNAVAILABLE';
+    if (id === requestId) {
+      failure = webBuild && Object.hasOwn(errors,err?.message) ? err.message : 'PREVIEW_UNAVAILABLE';
+      if (confidentialMode() && failure === 'PREVIEW_UNAVAILABLE') failure = 'CONFIDENTIAL_UNAVAILABLE';
+    }
   } finally {
     if (id === requestId) {
       busy = $('go').disabled = $('target').readOnly = false;
@@ -1286,8 +1295,7 @@ if (codespaceBuild) {
   $('how').querySelectorAll('p')[1].textContent = 'Your confidential preview runs in your GitHub Codespace. Recorded examples are expired. Stop the Codespace when you finish.';
   errors.PREVIEW_UNAVAILABLE[2] = 'Check that your Codespace is running and the forwarded port is still open, then try again.';
 }
-switchTo(webBuild ? (location.hash === '#recorded' ? 'demo' : 'new') : codespaceBuild || (localBuild && location.hash === '#fresh') ? 'new' : 'demo');
-if (webBuild && location.hash === '#confidential') openGuide('confidential');
+switchTo(webBuild ? webInitialMode() : codespaceBuild || (localBuild && location.hash === '#fresh') ? 'new' : 'demo');
 nearby();
 </script>
 </body>

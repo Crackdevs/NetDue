@@ -235,9 +235,6 @@ dialog p,dialog li{font-size:15px;line-height:1.58;margin-top:10px}
 dialog ol{padding-left:19px}dialog li::marker{font-weight:670;color:var(--accent)}
 dialog h3{font-size:16px;letter-spacing:-.01em;margin:19px 0 -4px}
 .dialogLink{color:var(--accent);margin-top:14px;font-size:15px;min-height:38px}
-dialog a.privateLaunch{display:flex;gap:10px;align-items:center;justify-content:center;margin:17px 0 0;color:var(--surface);text-decoration:none}
-dialog #viewRecorded{width:100%;margin:8px 0 0}
-#privatePreview{color:var(--accent)}
 @media(max-width:670px){
   #mode.webModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   #mode.webModes button{min-width:0;white-space:normal}

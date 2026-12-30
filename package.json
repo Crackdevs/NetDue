@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test policy.test.mjs server.test.mjs public-route.test.mjs codespace.test.mjs",
+    "test": "node --test policy.test.mjs server.test.mjs public-route.test.mjs confidential-route.test.mjs codespace.test.mjs",
+    "test:service": "node --test netlify/preview.test.mjs",
     "start": "node server.mjs",
     "benchmark": "node benchmark.mjs",
     "live": "node live.mjs",
