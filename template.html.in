@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Check if your USDT on BNB Smart Chain covers the minimum USDC you need on Base. No wallet or deposit address needed.">
+<link rel="icon" href="%%MARK%%">
+<title>NetDue · USDT to USDC withdrawal checker</title>
+<style>%%CSS%%</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.6"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v5l3.5 2"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20.5 10a8.7 8.7 0 0 0-15-4L3 9m0-5v5h5m-4.5 5a8.7 8.7 0 0 0 15 4l2.5-3m0 5v-5h-5"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="m7.8 12 3 3.2 5.7-6.1"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M10.4 4a1.9 1.9 0 0 1 3.2 0L22 18.5a1.8 1.8 0 0 1-1.6 2.5H3.6A1.8 1.8 0 0 1 2 18.5ZM12 10v4m0 3v.3"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 3c-1 .45-1 1-1 2m0 3v.2"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2.5 20 6v5c0 5-4.2 8.4-8 10.5C8.2 19.4 4 16 4 11V6Z"/><path d="m8.5 11.7 2.4 2.5 4.7-4.9"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+  <symbol id="usdt" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#1c997b"/><path fill="white" d="M8.2 8.8h19.6v4.5h-7.4v3c5.8.25 10 1.35 10 2.9s-4.2 2.65-10 2.88v7.2h-4.8v-7.2c-5.8-.23-10-1.33-10-2.88s4.2-2.65 10-2.9v-3H8.2ZM15.6 17c-5.25.21-8.9 1.02-8.9 2.05 0 1.22 5.06 2.1 11.3 2.1s11.3-.88 11.3-2.1c0-1.03-3.65-1.84-8.9-2.05v2.78h-4.8Z"/></symbol>
+  <symbol id="usdc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#2878cc"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M14 6.6c-10.6 3.9-10.6 19 0 22.8m8-22.8c10.6 3.9 10.6 19 0 22.8M22 14c-.7-3.6-8.05-3.7-8.05.4.05 4.4 8.3 2.2 8.3 6.6 0 4.3-7.65 4.8-8.55.45M18 9.5v1.7m0 13.2v2"/></g></symbol>
+
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3V7.9"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13.5 2 4 13h7l-1 9 10-12h-7Z"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 13.3A9.1 9.1 0 1 1 10.7 3a7.45 7.45 0 0 0 10.2 10.3Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+  <symbol id="receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6m-6 4h6"/></symbol>
+  <symbol id="base" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#1748ff"/><rect x="4.5" y="4.5" width="11" height="11" rx="1.5" fill="white"/></symbol>
+  <symbol id="bnb" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#f5bd00"/><path d="m10 2 4.5 4.5-1.75 1.75L10 5.5 7.25 8.25 5.5 6.5Zm0 16-4.5-4.5 1.75-1.75L10 14.5l2.75-2.75 1.75 1.75ZM4 8l2 2-2 2-2-2Zm6 0 2 2-2 2-2-2Zm6 0 2 2-2 2-2-2Z" fill="#211a03"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4m8-4v4M3.5 10h17M8 15h3"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4M3 21l4.8-.9L20 7.9a2.8 2.8 0 0 0-4-4L3.9 16.2z"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+</svg>
+<div class="backdrop" aria-hidden="true"><svg viewBox="0 0 1680 530" preserveAspectRatio="none">%%LINES%%</svg></div>
+<header class="wrap">
+  <a class="brand" href="#top" aria-label="NetDue home"><img alt="" src="%%MARK%%"><span aria-hidden="true">%%WORDMARK%%</span></a>
+  <nav aria-label="About NetDue">
+    <button id="privacyOpen" aria-label="Privacy" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#shield"/></svg><span>Privacy</span></button>
+    <button id="helpOpen" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#help"/></svg>How it works</button>
+    <button id="theme" aria-label="Switch to dark mode" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#moon"/></svg></button>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div class="intro"><h1>Will enough <em>arrive?</em></h1>
+      <p>See if your <strong>USDT on BNB Smart Chain</strong> covers the <strong>USDC</strong> you need on <strong>Base</strong>.</p>
+    </div>
+    <div class="art" aria-hidden="true"><img src="%%ROUTE%%" alt="" fetchpriority="high"></div>
+  </div>
+  <noscript>Open this page in a browser with JavaScript enabled to check quotes.</noscript>
+  <div class="desk">
+    <div class="toolbar">
+      <div id="mode" role="group" aria-label="Check mode"><button id="demo" aria-label="Recorded quotes" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#history"/></svg><span class="full">Recorded quotes</span><span class="short">Recorded</span></button>
+<button id="own" aria-label="Check my numbers" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#sliders"/></svg><span class="full">Check my numbers</span><span class="short">My numbers</span></button>
+<button id="new" aria-label="Fresh preview" aria-pressed="false" hidden><svg class="i" aria-hidden="true"><use href="#bolt"/></svg><span class="full">Fresh preview</span><span class="short">Fresh preview</span></button>
+<button id="setup" aria-label="Fresh preview" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#bolt"/></svg><span class="full">Fresh preview</span><span class="short">Fresh preview</span></button></div>
+      <div class="stamp"><svg class="i" aria-hidden="true"><use href="#calendar"/></svg><span id="scope">Recorded 28 Dec 2026</span></div>
+    </div>
+    <div class="checker">
+      <section id="inputs" aria-label="Your amounts">
+        <div id="pair" hidden>
+          <label for="asset">Receiving asset and network</label>
+          <select id="asset" aria-describedby="assetError"><option value="">Choose the receiving pair</option><option value="base">Native USDC on Base</option><option value="other">Other asset or network</option></select>
+          <span id="assetError" class="fieldError" hidden></span>
+        </div>
+        <div class="amount" id="receive">
+          <div class="fieldTop"><span class="fieldLabel" id="targetLabel">I need to receive</span></div>
+          <div class="fieldBody">
+            <div id="examples" role="group" aria-labelledby="targetLabel targetUnit">
+              <button data-n="0" aria-label="2.50 USDC">2.50</button>
+              <button data-n="1" aria-label="100 USDC">100</button>
+              <button data-n="2" aria-label="250 USDC">250</button>
+            </div>
+            <div id="editable" class="box" hidden><label for="target" class="sr">I need to receive</label><input id="target" aria-describedby="targetUnit targetError" inputmode="decimal" autocomplete="off" value="250" placeholder="0.00" spellcheck="false"></div>
+            <span id="targetUnit"><span class="token"><span class="coin"><svg class="token-icon" aria-hidden="true"><use href="#usdc"/></svg><svg class="chain" aria-hidden="true"><use href="#base"/></svg></span><span>USDC<small>Base</small></span></span></span>
+          </div>
+          <span id="targetError" class="fieldError" hidden></span>
+        </div>
+        <div class="amount" id="spend">
+          <div class="fieldTop"><label for="cap">My spending limit</label><button id="tryCap" class="link"></button></div>
+          <div class="fieldBody">
+            <div class="box"><input id="cap" inputmode="decimal" aria-describedby="capUnit capError" autocomplete="off" value="256" placeholder="0.00" spellcheck="false"></div>
+            <span id="capUnit"><span class="token"><span class="coin"><svg class="token-icon" aria-hidden="true"><use href="#usdt"/></svg><svg class="chain" aria-hidden="true"><use href="#bnb"/></svg></span><span>USDT<small>BNB Smart Chain</small></span></span></span>
+          </div>
+          <span id="capError" class="fieldError" hidden></span>
+        </div>
+        <div class="floorBlock">
+          <div class="floorLine">
+            <div><div class="fieldTop"><label for="floor">Deposit minimum</label><button class="info" id="floorInfo" aria-label="About the exchange deposit minimum" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#info"/></svg></button></div><span class="hint" id="floorHint"></span></div>
+            <div class="box"><input id="floor" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="floorUnit floorHint floorError" placeholder="0.00"><span id="floorUnit" class="unit">USDC</span></div>
+          </div>
+          <span id="floorError" class="fieldError" hidden></span>
+          <p id="higher" hidden></p>
+        </div>
+        <div id="extra" hidden>
+          <div class="manualAmounts">
+            <div><label for="est">Expected amount</label><div class="box"><input id="est" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="estUnit estError" placeholder="0.00"><span id="estUnit" class="unit">USDC</span></div><span id="estError" class="fieldError" hidden></span></div>
+            <div><label for="minOut">Quoted minimum</label><div class="box"><input id="minOut" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="minOutUnit minOutError" placeholder="0.00"><span id="minOutUnit" class="unit">USDC</span></div><span id="minOutError" class="fieldError" hidden></span></div>
+            <div><label for="maxIn">Maximum needed up front</label><div class="box"><input id="maxIn" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="maxInUnit maxInError" placeholder="0.00"><span id="maxInUnit" class="unit">USDT</span></div><span id="maxInError" class="fieldError" hidden></span></div>
+          </div>
+          <label class="confirm"><input type="checkbox" id="verified">I checked the deposit terms and both quotes are current for this route.</label>
+        </div>
+        <div id="request" hidden>
+          <button id="go" class="primary"><svg class="i" aria-hidden="true"><use href="#bolt"/></svg><span>Request fresh preview</span></button>
+          <p class="hint">Only the amount you need goes to the local server.</p>
+        </div>
+        <div class="underForm">
+          <details id="privacy">
+            <summary><svg class="i" aria-hidden="true"><use href="#lock"/></svg><span id="privateLabel">Your limits stay in this browser</span><svg class="i" aria-hidden="true"><use href="#down"/></svg></summary>
+            <div id="privacyCopy">
+              <p id="trace"></p>
+              <p>Your spending cap and exchange minimum stay in this tab. Fresh previews share trial amounts, a temporary profile, a random destination and network metadata with the quote provider.</p>
+              <p>FAR keeps internal activity off public NEAR. Operators and service providers can see details. A later withdrawal on Base would be public.</p>
+            </div>
+          </details>
+          <button id="reset" aria-label="Reset amounts" title="Reset amounts"><svg class="i" aria-hidden="true"><use href="#refresh"/></svg><span>Reset</span></button>
+        </div>
+        <a id="nearby" href="#result"></a>
+      </section>
+      <section id="result" aria-label="Quote result" tabindex="-1">
+        <div class="print" aria-hidden="true"></div>
+        <div id="badge"><span class="statusIcon"><svg class="i" aria-hidden="true"><use href="#tick"/></svg></span><span id="verdict"></span></div>
+        <div id="summary">
+          <div id="kicker"></div>
+          <h2 id="headline"></h2>
+          <p id="explain"></p>
+        </div>
+        <div id="figures"></div>
+        <p id="caption"></p>
+        <button id="breakdown" class="primary" aria-expanded="false" aria-controls="comparison"><svg class="i" aria-hidden="true"><use href="#receipt"/></svg><span>Quote breakdown</span><svg class="i" aria-hidden="true"><use href="#down"/></svg></button>
+        <button id="fallback" class="primary" hidden>Open recorded quotes <svg class="i" aria-hidden="true"><use href="#arrow"/></svg></button>
+      </section>
+    </div>
+    <div class="sr" id="announcement" role="status" aria-label="Updated comparison" aria-live="polite" aria-atomic="true"></div>
+    <section id="comparison" hidden aria-labelledby="compTitle">
+      <div class="sectionHead"><h2 id="compTitle">Withdrawal quotes</h2><span id="when"></span></div>
+      <div class="tableWrap">
+        <table aria-label="Withdrawal previews in USDC"><thead><tr><th>Quote</th><th>Requested</th><th>Expected</th><th>Minimum</th><th id="against">Result</th></tr></thead><tbody id="routeRows"></tbody></table>
+      </div>
+      <div class="fullPrice"><span>Maximum up front</span><strong id="fullPrice"></strong></div>
+      <p id="repeatNote" class="hint"></p>
+      <textarea id="quoteText" rows="8" readonly aria-label="Quote details for manual copying" hidden></textarea>
+      <div class="receiptFoot"><button id="copy"><svg class="i" aria-hidden="true"><use href="#receipt"/></svg><span>Copy quote</span></button><button id="hideBreakdown">Close details <svg class="i" aria-hidden="true"><use href="#down"/></svg></button></div>
+    </section>
+  </div>
+  <details id="cases">
+    <summary><span class="caseTitle"><svg class="i" aria-hidden="true"><use href="#info"/></svg>Why the quoted minimum matters</span><svg class="i" aria-hidden="true"><use href="#down"/></svg></summary>
+    <div class="caseText"><p class="lede">At 2.53 USDC, the expected amount cleared 2.50. The minimum fell short by <strong>0.000052 USDC</strong>.</p><span class="hint">Recorded 28 Dec 2026 · USDC</span></div>
+    <div class="tableWrap">
+      <table aria-label="Selected historical previews in USDC"><thead><tr><th>Requested</th><th>Expected</th><th>Minimum</th><th>Against 2.50</th></tr></thead><tbody id="historyRows"></tbody></table>
+    </div>
+    <div class="caseTail"><p>In <strong>3 of 7</strong> examples, only the expected amount passed. We chose amounts close to the threshold, so the sample can’t tell you how often this happens.</p><button id="more" aria-controls="historyRows" aria-expanded="false">Show all 7 quotes</button></div>
+  </details>
+</main>
+<footer class="wrap"><span><svg class="i" aria-hidden="true"><use href="#shield"/></svg>Preview only · No funds move</span><div><button id="localHelp">Local setup</button></div></footer>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="dialogHead"><h2 id="guideTitle">How it works</h2><button id="closeGuide" aria-label="Close dialog" autofocus><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <div id="how" hidden>
+    <p>For USDT from BNB Smart Chain, NetDue checks two NEAR Intents quotes. One covers the conversion to USDC. The other covers a withdrawal to Base. No wallet or money is needed.</p>
+    <ol>
+      <li><b>Choose what needs to arrive.</b> We use the higher of your target and the exchange’s deposit minimum.</li>
+      <li><b>Check the lower bound.</b> If the first quote falls short, we try a larger withdrawal and recheck it after getting the conversion quote.</li>
+      <li><b>Check your limit.</b> The maximum USDT required up front must fit your budget. Final spend may differ.</li>
+    </ol>
+    <p>Recorded quotes are expired examples. Check my numbers compares your entries offline. Fresh preview needs a local service. Neither settlement nor exchange credit is guaranteed.</p>
+    <button class="dialogLink" id="howSetup">Run a fresh preview <svg class="i" aria-hidden="true"><use href="#arrow"/></svg></button>
+  </div>
+  <div id="install" hidden>
+    <p>Fresh preview is available from the local Node service. The standalone page works offline for recorded quotes and your own numbers.</p>
+    <h3>On Windows</h3>
+    <p>If you have the separate Windows package, extract it and run <b>Start-NetDue.cmd</b>. To build it from source, see <code>windows/BUILD.md</code>. Once the local service starts, <a href="http://127.0.0.1:4197/#fresh" target="_blank" rel="noopener">open Fresh preview</a> and select <b>Request fresh preview</b>.</p>
+    <h3>On Linux or macOS</h3>
+    <p>Use Node 24 and npm in the extracted NetDue folder. The official <a target="_blank" rel="noopener noreferrer" href="https://www.npmjs.com/package/@defuse-protocol/nearcom-cli">near.com CLI 0.6.0</a> needs POSIX file permissions.</p>
+    <pre>npm ci --ignore-scripts --no-fund --no-audit
+node server.mjs</pre>
+    <p>Open <code>http://127.0.0.1:4197</code> and select Fresh preview. Allow a minute or more. Stop the service with Ctrl+C when finished.</p>
+    <p>The service checks <a target="_blank" rel="noopener noreferrer" href="https://status.kraken.com/">Kraken’s public status</a> and requests quotes with a disposable, empty profile and random destination. No payment is signed.</p>
+  </div>
+  <div id="safety" hidden>
+    <h3>In this browser</h3><p id="modalTrace"></p><p>Your spending limit and deposit minimum stay in this tab. Recorded and manual checks run offline. NetDue does not save your amounts.</p>
+    <h3>When you request a preview</h3><p>The local server receives only your target. The quote service sees trial amounts, a temporary profile, a random destination and network metadata. It can infer your target.</p>
+    <h3>On NEAR Intents</h3><p>NetDue checks for <code>intents.far</code> on every withdrawal preview. <a target="_blank" rel="noopener noreferrer" href="https://docs.near-intents.org/api-reference/executions/transfer-an-asset-to-another-near-intents-account">FAR</a> keeps internal activity off public NEAR. Operators and providers can still see details. A later Base withdrawal would be public and could be linked by timing and amount.</p>
+  </div>
+  <div id="minimumInfo" hidden><p>The receiving exchange may require a minimum amount before it credits a deposit. NetDue checks the higher of that minimum and what you need to receive.</p><p>Kraken listed <a target="_blank" rel="noopener noreferrer" href="https://support.kraken.com/articles/360000292886-cryptocurrency-deposit-fees-and-minimums">2.50 USDC on Base</a> on 28 December 2026. Use your recipient’s current terms. Enter zero only if you’ve confirmed there’s no minimum.</p></div>
+  <div id="costInfo" hidden><p>The conversion quote tells you how much USDT you must have available to get the requested USDC. Your final spend may be lower. Both prices can change before a withdrawal settles.</p><p id="precise"></p></div>
+</dialog>
+<script>
+'use strict';
+const samples=%%SAMPLES%%, observations=%%CASES%%;
+%%JS%%
+</script>
+</body>
+</html>

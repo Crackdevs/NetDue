@@ -1,0 +1,17 @@
+28 December 2026
+Node 24 on Linux, Chromium in a local test environment
+
+The live test requested one fresh plan for a 250 USDC target. It used the official near.com CLI with a new unfunded profile and checked the public Kraken component for USDC on Base.
+The local browser sent a single POST containing {"goal":"250"}.
+The initial minimum was 247.495248 USDC.
+The revised withdrawal input was 252.54 USDC.
+The repeat minimum was 250.009848 USDC.
+The displayed maximum was 255.333733 USDT, rounded up to six decimals.
+A cap of 256 passed. Changing the cap to 255 failed without a second POST.
+This was a separate run from the 250 USDC quote stored in repeat.json. The conversion quote changed between runs.
+
+The Node suite passed 35 checks.
+Offline checks passed at 320, 390 and 1280 CSS pixels without background network requests.
+Local fixture checks covered a valid result, expired quote, stale service reading, wrong destination network and service outage.
+
+No personal wallet, exchange account, payment approval, funded test, user interview or settlement was involved.

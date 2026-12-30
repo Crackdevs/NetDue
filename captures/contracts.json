@@ -1,0 +1,18 @@
+[
+  {
+    "chainId": 56,
+    "token": "0x55d398326f99059ff775485246999027b3197955",
+    "block": 142034683,
+    "symbol": "USDT",
+    "decimals": 18,
+    "checkedUTC": "2026-12-28T18:49:02.388140+00:00"
+  },
+  {
+    "chainId": 8453,
+    "token": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "block": 76466872,
+    "symbol": "USDC",
+    "decimals": 6,
+    "checkedUTC": "2026-12-28T18:49:18.190558+00:00"
+  }
+]

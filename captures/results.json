@@ -1,0 +1,51 @@
+{
+  "scope": "Historical quote comparisons only. No account-specific deposit instructions or funds. No payment approval.",
+  "fixedCases": [
+    {
+      "test": "unsupported-pair",
+      "observed": "PAIR_NOT_LISTED"
+    },
+    {
+      "test": "bnb-nominal",
+      "observed": "EXPECTED_SHORT"
+    },
+    {
+      "test": "bnb-higher",
+      "observed": "AMOUNT_ONLY"
+    },
+    {
+      "test": "nominal",
+      "observed": "EXPECTED_SHORT"
+    },
+    {
+      "test": "expected-only",
+      "observed": "MINIMUM_SHORT"
+    },
+    {
+      "test": "candidate",
+      "observed": "AMOUNT_ONLY"
+    }
+  ],
+  "adjustments": [
+    {
+      "goal": "2.500000",
+      "grossUSDC": "2.540000",
+      "minimumUSDC": "2.509848",
+      "maxUpFrontUSDT": "2.568160394043992507",
+      "exampleCapUSDT": "2.600000000000000000",
+      "result": "PREVIEW_CANDIDATE_ONLY",
+      "oneUnitUnderCost": "OVER_CAP",
+      "expired": "STALE_OR_UNVERIFIED"
+    },
+    {
+      "goal": "100.000000",
+      "grossUSDC": "101.020000",
+      "minimumUSDC": "100.005048",
+      "maxUpFrontUSDT": "102.137560691245655703",
+      "exampleCapUSDT": "103.000000000000000000",
+      "result": "PREVIEW_CANDIDATE_ONLY",
+      "oneUnitUnderCost": "OVER_CAP",
+      "expired": "STALE_OR_UNVERIFIED"
+    }
+  ]
+}

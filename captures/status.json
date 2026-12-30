@@ -1,0 +1,12 @@
+{
+  "checkedUTC": "2026-12-28T18:49:22.899093+00:00",
+  "pageUpdated": "2026-12-28T17:09:43.028Z",
+  "components": [
+    {
+      "name": "USDC (USDC) - Base",
+      "status": "operational",
+      "group": "8nh7rvvs6mjh"
+    }
+  ],
+  "source": "https://status.kraken.com/api/v2/components.json"
+}

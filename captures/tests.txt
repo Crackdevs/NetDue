@@ -1,0 +1,43 @@
+✔ captured unsupported-pair (1.585792ms)
+✔ captured bnb-nominal (0.149489ms)
+✔ captured bnb-higher (0.129745ms)
+✔ captured nominal (0.096636ms)
+✔ captured expected-only (0.143659ms)
+✔ captured candidate (0.092181ms)
+✔ adaptive small fits simulated budget (0.495273ms)
+✔ adaptive invoice fits simulated budget (0.194599ms)
+✔ cap just covers maximum (0.535603ms)
+✔ one base unit over budget (0.381174ms)
+✔ missing cap (0.22017ms)
+✔ wrong source chain (0.203781ms)
+✔ wrong output token (0.216719ms)
+✔ wrong token version (0.140598ms)
+✔ memo or unknown route (0.117312ms)
+✔ wrong signer profile (0.117679ms)
+✔ recipient changed (0.143665ms)
+✔ wrong contract (1.298026ms)
+✔ base units as JS number rejected (0.135168ms)
+✔ gross amount mismatch (0.057085ms)
+✔ last preview before conversion quote (0.044319ms)
+✔ rate worsens on repeat (0.053734ms)
+✔ final amount below floor (0.050608ms)
+✔ stale quote (0.037704ms)
+✔ quote expires within 15 seconds (0.638032ms)
+✔ min output greater than estimate (0.081705ms)
+✔ no service health observation (0.089442ms)
+✔ service suspended (0.147749ms)
+✔ service check over five minutes old (0.121723ms)
+✔ malformed date (0.050841ms)
+✔ insufficient conversion (0.049837ms)
+✔ account goal higher than minimum (0.04283ms)
+✔ integer round up from two live scenarios (0.114117ms)
+✔ estimate refuses implausible step (0.234595ms)
+✔ unknown route is never approved (0.090347ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 209.248068

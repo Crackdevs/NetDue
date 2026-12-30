@@ -1,0 +1,19 @@
+{
+  "name": "netdue-previews",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test policy.test.mjs server.test.mjs",
+    "start": "node server.mjs",
+    "benchmark": "node benchmark.mjs",
+    "live": "node live.mjs",
+    "replay": "node replay.mjs"
+  },
+  "dependencies": {
+    "@defuse-protocol/nearcom-cli": "0.6.0"
+  }
+}

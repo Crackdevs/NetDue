@@ -1,0 +1,70 @@
+{
+  "scope": "Deliberately selected historical cases using a 2.50 USDC example minimum. No payments or user outcomes.",
+  "rows": [
+    {
+      "amount": "2.49",
+      "expected": "2485200",
+      "minimum": "2460348",
+      "nominalOK": false,
+      "estimateOK": false,
+      "minimumOK": false,
+      "reason": "EXPECTED_SHORT"
+    },
+    {
+      "amount": "2.50",
+      "expected": "2495200",
+      "minimum": "2470248",
+      "nominalOK": true,
+      "estimateOK": false,
+      "minimumOK": false,
+      "reason": "EXPECTED_SHORT"
+    },
+    {
+      "amount": "2.51",
+      "expected": "2505200",
+      "minimum": "2480148",
+      "nominalOK": true,
+      "estimateOK": true,
+      "minimumOK": false,
+      "reason": "MINIMUM_SHORT"
+    },
+    {
+      "amount": "2.52",
+      "expected": "2515200",
+      "minimum": "2490048",
+      "nominalOK": true,
+      "estimateOK": true,
+      "minimumOK": false,
+      "reason": "MINIMUM_SHORT"
+    },
+    {
+      "amount": "2.53",
+      "expected": "2525200",
+      "minimum": "2499948",
+      "nominalOK": true,
+      "estimateOK": true,
+      "minimumOK": false,
+      "reason": "MINIMUM_SHORT"
+    },
+    {
+      "amount": "2.54",
+      "expected": "2535200",
+      "minimum": "2509848",
+      "nominalOK": true,
+      "estimateOK": true,
+      "minimumOK": true,
+      "reason": "AMOUNT_ONLY"
+    },
+    {
+      "amount": "2.55",
+      "expected": "2545200",
+      "minimum": "2519748",
+      "nominalOK": true,
+      "estimateOK": true,
+      "minimumOK": true,
+      "reason": "AMOUNT_ONLY"
+    }
+  ],
+  "nominalOnly": 4,
+  "optimistic": 3
+}
