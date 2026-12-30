@@ -7,8 +7,16 @@ import { preview, errorCode, targetUnits } from './live.mjs';
 const host = '127.0.0.1';
 const port = 4197;
 
-export function createDemoServer(run = preview) {
-  const page = readFileSync(new URL('index.html', import.meta.url));
+function localRequest(req) {
+  const address = host + ':' + req.socket.localPort;
+  return req.headers.host === address &&
+    (req.method === 'GET' || req.headers.origin === 'http://' + address);
+}
+
+// Only codespace.mjs supplies explicit adapter functions. The ordinary launcher
+// always uses loopback, independent of process environment or forwarded headers.
+export function createDemoServer(run = preview, { accept = localRequest, render = page => page } = {}) {
+  const page = render(readFileSync(new URL('index.html', import.meta.url)));
   let busy = false;
 
   return createServer(async (req, res) => {
@@ -21,15 +29,13 @@ export function createDemoServer(run = preview) {
       res.end(JSON.stringify(body));
     }
 
-    const address = host + ':' + req.socket.localPort;
-    if (req.headers.host !== address) return json(400, { error: 'INVALID_REQUEST' });
+    if (!accept(req)) return json(400, { error: 'INVALID_REQUEST' });
     if (req.url === '/' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' });
       res.end(page);
       return;
     }
     if (req.url !== '/check' || req.method !== 'POST' ||
-        req.headers.origin !== 'http://' + address ||
         req.headers['content-type'] !== 'application/json') {
       return json(400, { error: 'INVALID_REQUEST' });
     }

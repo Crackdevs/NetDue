@@ -192,6 +192,21 @@ td:last-child,th:last-child{width:19%}
 .mark .i{width:15px;height:15px}.mark.bad{color:var(--gold);background:var(--apricot)}
 tr.warn td:nth-last-child(2){color:var(--gold);font-weight:650}
 #repeatNote{font-size:14px;max-width:90ch}
+#routeTrial{margin-top:15px;border:1px solid var(--line);border-radius:13px;padding:0 14px;background:var(--field);font-size:14px}
+#routeTrial summary{min-height:46px;justify-content:space-between;gap:8px;color:var(--accent)}
+#routeTrial p{margin:0 0 13px;color:var(--soft)}
+#routeTrial .contracts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#routeTrial .contracts span{display:grid;gap:4px;color:var(--muted);font-size:13px}
+#routeTrial code{color:var(--ink);font-size:14px}
+#routeTrial label{display:flex;align-items:center;gap:9px;min-height:46px;margin:5px 0;cursor:pointer}
+#changeContract{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:0}
+#changeContract:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+#trialResult{margin-bottom:14px;padding:9px 12px;border-radius:9px;font-weight:570;color:var(--gold);background:var(--apricot);overflow-wrap:anywhere}
+#trialResult.pass{color:var(--good);background:var(--frost)}
+@media(max-width:550px){
+ #routeTrial .contracts{grid-template-columns:1fr}
+ #routeTrial .contracts span{display:flex;justify-content:space-between;flex-wrap:wrap}
+}
 #quoteText{display:block;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;width:100%;margin:14px 0 0;resize:vertical;border-radius:12px;border:1px solid var(--input);background:var(--field);color:var(--ink);padding:12px}
 .receiptFoot button{min-height:32px;overflow-wrap:anywhere}
 .receiptFoot{margin-top:16px;justify-content:space-between;gap:12px;color:var(--accent);font-size:14px}
@@ -220,6 +235,13 @@ dialog p,dialog li{font-size:15px;line-height:1.58;margin-top:10px}
 dialog ol{padding-left:19px}dialog li::marker{font-weight:670;color:var(--accent)}
 dialog h3{font-size:16px;letter-spacing:-.01em;margin:19px 0 -4px}
 .dialogLink{color:var(--accent);margin-top:14px;font-size:15px;min-height:38px}
+dialog a.privateLaunch{display:flex;gap:10px;align-items:center;justify-content:center;margin:17px 0 0;color:var(--surface);text-decoration:none}
+dialog #viewRecorded{width:100%;margin:8px 0 0}
+#privatePreview{color:var(--accent)}
+@media(max-width:670px){
+  #mode.webModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #mode.webModes button{min-width:0;white-space:normal}
+}
 pre,code{overflow-wrap:anywhere}pre{padding:16px;background:var(--field);border-radius:13px;white-space:pre-wrap;font-size:14px;line-height:1.6}
 @media(max-width:1060px){
  .wrap{width:calc(100% - 64px)}.hero{min-height:196px}

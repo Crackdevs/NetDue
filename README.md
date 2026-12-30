@@ -2,7 +2,24 @@
 
 Can a contractor get at least 250 native USDC on Base using USDT on BNB Smart Chain, within a private spending cap? NetDue checks the quoted minimum, spending limit and exchange minimum. No wallet, recipient address or money is needed.
 
-**[Get a live quote](https://crackdevs.github.io/NetDue/)** · [Open the recorded example](https://crackdevs.github.io/NetDue/#recorded) · [Watch the local preview](https://crackdevs.github.io/NetDue/NetDue-Pitch.mp4)
+**[Get a live quote](https://crackdevs.github.io/NetDue/)** · [Confidential preview](https://crackdevs.github.io/NetDue/#confidential) · [Recorded example](https://crackdevs.github.io/NetDue/#recorded) · [Watch the product demo](https://crackdevs.github.io/NetDue/NetDue-Pitch.mp4)
+
+## Try the confidential preview in a browser
+
+1. Open **[Confidential](https://crackdevs.github.io/NetDue/#confidential)** and choose **Open GitHub Codespaces**. Sign in and create or resume your own Codespace. The first setup installs the locked dependencies and starts the checker. No wallet, desktop app or project API key is needed.
+2. If the preview does not open automatically, choose **Ports** in the bottom panel, find **4197** and click **Open in Browser**. Keep the port [private](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace).
+3. Choose **Request fresh preview**. Allow a minute or more. In the breakdown, look for the initial, revised and repeated withdrawal minimums and the contract `intents.far`. Lower the budget below the quoted maximum and raise it again. In the browser’s Network panel, check that only the target went to `/check` and changing the budget made no new request.
+4. Stop your Codespace at [github.com/codespaces](https://github.com/codespaces) when finished. Delete it if you do not need the storage. GitHub may bill [compute and storage](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) beyond your allowance.
+
+The public site links to a single-user checker running in your GitHub environment. It cannot run the Linux CLI on GitHub Pages. GitHub handles the target and hosts the temporary profile. Quote operators see trial amounts and can infer the target. The budget and deposit minimum stay in the browser. A payout on Base would be public. Keep any wallet or real account out of the Codespace. For a check on your own hardware, use the local instructions below.
+
+**No GitHub account or provider unavailable?** [Try the dated example](https://crackdevs.github.io/NetDue/#recorded). Compare 255 and 256 USDT for a 250 USDC target. Open **View quote breakdown** and expand **Test the confidential route**. Change the last contract on a copy to `intents.near`. The contract check rejects it with `CHECK_DESTINATION` at exactly the same prices. Change it back to `intents.far` to see all three match. These prices have expired. No network quote is made.
+
+### Why a payer would use this
+
+The payment team can check a contractor’s net amount without disclosing its ceiling to a quote service. Keeping the budget in the browser works on every route. The confidential route adds a separate property. It keeps internal activity off the public NEAR ledger. NetDue checks that the quoted route still has that property after the amount has changed. A real payment could still be linked to public deposits and withdrawals by amount and timing.
+
+The working scope is pre-payment checks. The public page never holds a shared provider profile. Directly embedding 1Click confidential quotes would require [provider registration and access](https://docs.near-intents.org/security-compliance/terms-of-service). No registration or production access is claimed here.
 
 ## Get a live quote on the website
 
@@ -12,7 +29,7 @@ The website checks Kraken’s public USDC service status on Base and requests an
 
 NetDue estimates a revised input from the initial minimum, rounds up to cents and adds one cent. Two fresh requests at that fixed input use 0.5% slippage. The lower quoted output must meet the higher of the target and deposit minimum. The input must fit the USDT cap. **BNB gas is separate.** The website clears estimates within 60 seconds. Routes depend on amount, liquidity, provider availability and [request limits](https://docs.li.fi/api-reference/rate-limits). If a route is unavailable the website explains the failure. It never substitutes historical prices.
 
-The web estimate is a public cross-chain route. The separate local service and recorded examples below use a confidential conversion and a withdrawal. Their quotes can differ. Neither flow signs a payment or confirms exchange credit.
+The web estimate is a public cross-chain route. The separate Codespaces and local previews and the recorded examples below use a confidential conversion and a withdrawal. Their quotes can differ. Neither flow signs a payment or confirms exchange credit.
 
 ## How to check the confidential route
 
@@ -54,7 +71,7 @@ npm ci --ignore-scripts --no-fund --no-audit
 node server.mjs
 ```
 
-Open **http://127.0.0.1:4197/**, choose **Fresh preview**, enter a net target from 2.50 to 99999.999999 and choose **Request fresh preview**. Allow a minute or more. Finish the check before stopping the service with Ctrl+C. Only the local service build at this address can request fresh quotes. The file version shows setup instructions.
+Open **http://127.0.0.1:4197/**, choose **Fresh preview**, enter a net target from 2.50 to 99999.999999 and choose **Request fresh preview**. Allow a minute or more. Finish the check before stopping the service with Ctrl+C. The file version shows setup instructions.
 
 The browser posts only a decimal target string, for example `{"goal":"250"}`. Use Chrome’s Network panel to inspect the request. Change only the spend cap and observe the local result change without another request. A higher exchange minimum changes the comparison locally. To get a quote for that amount, deliberately copy it into the target and request again. That action discloses the new target.
 
@@ -86,7 +103,7 @@ node replay.mjs
 npm test
 ```
 
-The first Node test suite checks historical evidence and the decision policy. The benchmark uses the seven selected withdrawals in `evidence/boundary.json`. Replay uses the three four-quote plans. The combined suite adds local HTTP tests and an injected CLI test double. Tests do not use the provider. Keep `captures/` and `evidence/` unchanged.
+The first Node test suite checks historical evidence and the decision policy. The benchmark uses the seven selected withdrawals in `evidence/boundary.json`. Replay uses the three four-quote plans. The combined suite adds local HTTP tests, simulated Codespaces forwarding and an injected CLI test double. Tests do not use the provider. Keep `captures/` and `evidence/` unchanged.
 
 Browser checks require Python Playwright and Chromium. Use an isolated Python environment.
 
@@ -114,7 +131,7 @@ The browser test simulates an unavailable status feed by default. Only `--live` 
 
 ## Package the offline demo
 
-Run `python release.py --out ../release --pitch ../NetDue-Pitch.mp4` with the path to a local pitch video. This regenerates both pages, checks the source archive and builds `NetDue-Website.zip`. The static site contains the offline checker as `index.html`, a source download and the video. The website supports recorded and manual checks. Fresh requests require the separate local service. Keep the Windows runtime private. Its build instructions are in [windows/BUILD.md](windows/BUILD.md).
+Run `python release.py --out ../release --pitch docs/NetDue-Pitch.mp4` to regenerate the offline pages, check the source archive and build `NetDue-Website.zip`. This offline package contains the recorded and manual checker as `index.html`, a source download and the video. For the hosted version with live quotes and the Codespaces link, deploy `docs/`. Keep the Windows runtime private. Its build instructions are in [windows/BUILD.md](windows/BUILD.md).
 
 ## References
 

@@ -1,0 +1,16 @@
+{
+  "name": "NetDue private preview",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  "remoteUser": "node",
+  "forwardPorts": [4197],
+  "portsAttributes": {
+    "4197": {
+      "label": "NetDue · Private preview",
+      "protocol": "http",
+      "onAutoForward": "openBrowserOnce"
+    }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postCreateCommand": ["npm", "ci", "--ignore-scripts", "--no-fund", "--no-audit"],
+  "postStartCommand": ["bash", ".devcontainer/start.sh"]
+}

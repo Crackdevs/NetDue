@@ -1,6 +1,8 @@
 // Inlined by build.py so a file: page needs no server or imported scripts.
 const $ = id => document.getElementById(id);
-const localBuild = LOCAL_BUILD && location.origin === 'http://127.0.0.1:4197';
+const codespaceBuild = LOCAL_BUILD && location.protocol === 'https:' &&
+  document.querySelector('meta[name="netdue-codespace"]')?.content === location.origin;
+const localBuild = LOCAL_BUILD && (codespaceBuild || location.origin === 'http://127.0.0.1:4197');
 const webBuild = WEB_BUILD && (location.protocol === 'https:' || location.hostname === '127.0.0.1');
 const canPreview = localBuild || webBuild;
 const expiryTime = record => record.kind === 'public' ? record.expires : planExpiresAt(record);
@@ -33,6 +35,7 @@ function trace() {
     ? 'No amounts are sent in this mode.'
     : webBuild ? (requests ? 'Last target checked in this tab: ' + lastTarget + ' USDC.' : 'No live quote requested yet.')
     : requests ? 'Requests in this tab: ' + requests + '. The last request contained only your target of ' + lastTarget + ' USDC.'
+    : codespaceBuild ? 'Only your target will go to your private GitHub Codespace.'
     : 'No preview requested yet. Only your target will go to the local server.';
   $('privateLabel').textContent = mode === 'own' ? 'Your entries stay in this browser' : 'Your limits stay in this browser';
   $('modalTrace').textContent = $('trace').textContent;
@@ -290,7 +293,7 @@ function render() {
   const goal = valueOf('target'), cap = valueOf('cap',18), floor = valueOf('floor');
   const demo = mode === 'demo', own = mode === 'own';
   $('floorHint').textContent = own ? 'Your exchange’s terms' : floor === 2500000n ? 'Kraken · Dec 2026' : 'Your minimum';
-  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…' : webBuild ? 'NEAR Intents via LI.FI' : 'Local preview';
+  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…' : webBuild ? 'NEAR Intents via LI.FI' : codespaceBuild ? 'Confidential preview' : 'Local preview';
   document.querySelector('.stamp use').setAttribute('href',demo ? '#calendar' : own ? '#lock' : '#bolt');
   $('higher').hidden = !(goal && floor > goal);
   $('higher').textContent = $('higher').hidden ? '' : 'Your deposit minimum is higher. ' +
@@ -428,8 +431,9 @@ $('go').onclick = async () => {
       }
       return;
     }
-    const response = await fetch('/check', { method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal }), signal: AbortSignal.timeout(660000) });
+    const response = await fetch('/check', { method: 'POST', cache: 'no-store', credentials: codespaceBuild ? 'same-origin' : 'omit', redirect: 'error',
+      headers: { 'Content-Type': 'application/json', ...(codespaceBuild ? {'X-NetDue-Origin': location.origin} : {}) },
+      body: JSON.stringify({ goal }), signal: AbortSignal.timeout(660000) });
     const data = await response.json();
     if (id !== requestId) return;
     if (!response.ok) failure = typeof data?.error === 'string' ? data.error : 'PREVIEW_UNAVAILABLE';
@@ -528,5 +532,15 @@ document.addEventListener('focusin',nearby);
 document.addEventListener('focusout',() => requestAnimationFrame(nearby));
 // A launcher link can select the tab. Only the request button submits a target.
 if (webBuild) setupWebsite();
-switchTo(webBuild ? (location.hash === '#recorded' ? 'demo' : 'new') : localBuild && location.hash === '#fresh' ? 'new' : 'demo');
+if (codespaceBuild) {
+  $('request').querySelector('.hint').textContent = 'Only your target goes to your private GitHub Codespace.';
+  $('new').querySelector('.full').textContent = 'Confidential preview';
+  $('new').querySelector('.short').textContent = 'Confidential';
+  $('new').setAttribute('aria-label','Confidential preview');
+  $('safety').querySelectorAll('p')[2].textContent = 'Your GitHub Codespace processes the target. The provider sees trial amounts, a disposable profile and a random destination. It may infer your target. Keep the forwarded port private.';
+  $('how').querySelectorAll('p')[1].textContent = 'Your confidential preview runs in your GitHub Codespace. Recorded examples are expired. Stop the Codespace when you finish.';
+  errors.PREVIEW_UNAVAILABLE[2] = 'Check that your Codespace is running and the forwarded port is still open, then try again.';
+}
+switchTo(webBuild ? (location.hash === '#recorded' ? 'demo' : 'new') : codespaceBuild || (localBuild && location.hash === '#fresh') ? 'new' : 'demo');
+if (webBuild && location.hash === '#confidential') openGuide('confidential');
 nearby();

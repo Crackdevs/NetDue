@@ -202,6 +202,21 @@ td:last-child,th:last-child{width:19%}
 .mark .i{width:15px;height:15px}.mark.bad{color:var(--gold);background:var(--apricot)}
 tr.warn td:nth-last-child(2){color:var(--gold);font-weight:650}
 #repeatNote{font-size:14px;max-width:90ch}
+#routeTrial{margin-top:15px;border:1px solid var(--line);border-radius:13px;padding:0 14px;background:var(--field);font-size:14px}
+#routeTrial summary{min-height:46px;justify-content:space-between;gap:8px;color:var(--accent)}
+#routeTrial p{margin:0 0 13px;color:var(--soft)}
+#routeTrial .contracts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#routeTrial .contracts span{display:grid;gap:4px;color:var(--muted);font-size:13px}
+#routeTrial code{color:var(--ink);font-size:14px}
+#routeTrial label{display:flex;align-items:center;gap:9px;min-height:46px;margin:5px 0;cursor:pointer}
+#changeContract{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:0}
+#changeContract:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+#trialResult{margin-bottom:14px;padding:9px 12px;border-radius:9px;font-weight:570;color:var(--gold);background:var(--apricot);overflow-wrap:anywhere}
+#trialResult.pass{color:var(--good);background:var(--frost)}
+@media(max-width:550px){
+ #routeTrial .contracts{grid-template-columns:1fr}
+ #routeTrial .contracts span{display:flex;justify-content:space-between;flex-wrap:wrap}
+}
 #quoteText{display:block;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;width:100%;margin:14px 0 0;resize:vertical;border-radius:12px;border:1px solid var(--input);background:var(--field);color:var(--ink);padding:12px}
 .receiptFoot button{min-height:32px;overflow-wrap:anywhere}
 .receiptFoot{margin-top:16px;justify-content:space-between;gap:12px;color:var(--accent);font-size:14px}
@@ -230,6 +245,13 @@ dialog p,dialog li{font-size:15px;line-height:1.58;margin-top:10px}
 dialog ol{padding-left:19px}dialog li::marker{font-weight:670;color:var(--accent)}
 dialog h3{font-size:16px;letter-spacing:-.01em;margin:19px 0 -4px}
 .dialogLink{color:var(--accent);margin-top:14px;font-size:15px;min-height:38px}
+dialog a.privateLaunch{display:flex;gap:10px;align-items:center;justify-content:center;margin:17px 0 0;color:var(--surface);text-decoration:none}
+dialog #viewRecorded{width:100%;margin:8px 0 0}
+#privatePreview{color:var(--accent)}
+@media(max-width:670px){
+  #mode.webModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #mode.webModes button{min-width:0;white-space:normal}
+}
 pre,code{overflow-wrap:anywhere}pre{padding:16px;background:var(--field);border-radius:13px;white-space:pre-wrap;font-size:14px;line-height:1.6}
 @media(max-width:1060px){
  .wrap{width:calc(100% - 64px)}.hero{min-height:196px}
@@ -709,6 +731,40 @@ async function publicPreview(goalText, { request = fetch, now = Date.now, signal
 }
 // This file is inlined only in the public website. No wallet, profile or API key.
 function setupWebsite() {
+  // A Codespace runs the same personal CLI checker and forwards a private port.
+  // The public website never receives its session, credentials or quote.
+  const privateButton = document.createElement('button');
+  privateButton.id = 'privatePreview';
+  privateButton.setAttribute('aria-haspopup','dialog');
+  privateButton.innerHTML = icon('shield') + '<span>Confidential</span>';
+  const panel = document.createElement('div');
+  panel.id = 'confidential';
+  panel.hidden = true;
+  panel.innerHTML = `
+    <p>Check a confidential NEAR Intents conversion and a withdrawal to Base in your own private GitHub Codespace. No local installation or wallet needed.</p>
+    <ol>
+      <li>Sign in to GitHub and choose <b>Create codespace</b>. Setup runs automatically.</li>
+      <li>If NetDue doesn’t open, go to <b>Ports</b> and open <b>4197</b> in a browser. Keep it private.</li>
+      <li>Choose <b>Request fresh preview</b>. Open the breakdown to see the three <code>intents.far</code> withdrawal quotes. Try changing the spending limit.</li>
+    </ol>
+    <p class="hint">GitHub hosts the checker and may charge for usage beyond your allowance. Stop the Codespace when you finish.</p>
+    <a class="primary privateLaunch" href="https://codespaces.new/Crackdevs/NetDue?quickstart=1" target="_blank" rel="noopener noreferrer">Open GitHub Codespaces ${icon('arrow')}</a>
+    <button class="dialogLink" id="viewRecorded">Try a recorded example instead</button>
+    <p class="hint">Your budget stays in the browser. The provider sees trial amounts. A later payout on Base would be public.</p>`;
+  $('guide').append(panel);
+  helpTitles.confidential = 'Confidential preview';
+  privateButton.onclick = () => openGuide('confidential');
+  $('viewRecorded').onclick = () => {
+    $('guide').close();
+    $('routeTrial')?.remove();
+    switchTo('demo');
+    choose(2);
+    expand(true);
+    $('routeTrial').open = true;
+    $('routeTrial').querySelector('summary').focus({ preventScroll:true });
+    $('routeTrial').scrollIntoView({ block:'center', behavior:'instant' });
+  };
+  $('howSetup').onclick = privateButton.onclick;
   Object.assign(errors, {
     NO_ROUTE:['No live quote','No route for this amount','NEAR Intents didn’t return a route. Try a different target, or check again later.'],
     RATE_LIMIT:['Request limit reached','Please try again later','The provider limits repeated quotes from the same network. You can still use the recorded examples.'],
@@ -718,20 +774,25 @@ function setupWebsite() {
     STALE_QUOTE:['Refresh needed','This quote has expired','Get a new quote to check the current rate.']
   });
   $('mode').prepend($('new'));
+  $('mode').addEventListener('click', () => {
+    if (mode !== 'demo') $('routeTrial')?.remove();
+  });
+  $('new').after(privateButton);
+  $('mode').classList.add('webModes');
   $('new').setAttribute('aria-label','Live quote');
   $('new').querySelectorAll('span').forEach(span => span.textContent = 'Live quote');
   $('request').querySelector('.hint').textContent = 'Public route via LI.FI · No wallet needed';
   const notes = $('privacyCopy').querySelectorAll('p');
   notes[1].textContent = 'Your budget and deposit minimum stay in this tab. LI.FI sees trial amounts that reveal your target. LI.FI and Kraken receive network information such as your IP address.';
-  notes[2].textContent = 'The live route is public. Recorded examples show the separate confidential preview available with local setup.';
+  notes[2].textContent = 'This live route is public. Open Confidential to check a separate conversion and withdrawal in a private Codespace.';
   $('how').querySelector('p').textContent = 'NetDue checks how much USDT on BNB Smart Chain could cover the USDC you need on Base. No money moves.';
   const steps = $('how').querySelectorAll('li');
   steps[1].textContent = 'Your browser checks Kraken’s USDC service on Base and asks LI.FI for a NEAR Intents route. It adjusts the USDT input, then compares two fresh estimates at that input.';
   steps[2].textContent = 'The lower minimum must cover your target and the quoted input must fit your USDT limit. Network fees in BNB are separate.';
   $('how').querySelectorAll('p')[1].textContent = 'Live quotes are public estimates. Recorded quotes show an earlier confidential route. Neither guarantees settlement or exchange credit.';
-  $('howSetup').textContent = 'How to run the confidential preview';
+  $('howSetup').textContent = 'Open confidential preview';
   $('safety').querySelectorAll('p')[2].textContent = 'Your browser sends trial USDT amounts directly to LI.FI. The first equals your target in numbers. LI.FI and Kraken can see your network information. No wallet address is sent.';
-  $('safety').querySelectorAll('p')[3].textContent = 'The live quote uses a public route. Only the separate local checker and its recorded examples check the confidential withdrawal contract, intents.far. A withdrawal on Base would still be public.';
+  $('safety').querySelectorAll('p')[3].textContent = 'Live quote uses a public route. Confidential runs the separate checker in GitHub Codespaces. It checks that each withdrawal names intents.far. The internal route keeps activity off public NEAR, while operators can still see details. Any Base payout would be public.';
   $('install').querySelector('p').textContent = 'Live quotes work here without setup. To compare a confidential conversion and a separate withdrawal, run the local NEAR Intents checker from the source code.';
   helpTitles.install = 'Confidential preview';
   $('localHelp').textContent = 'Local setup';
@@ -755,7 +816,46 @@ function webPriceHelp(isPublic,label) {
     ? 'This is the USDT input we checked twice. The route may change. Gas is paid separately in BNB and is outside your USDT limit.'
     : 'This is the maximum USDT required for the conversion. The final spend may be lower. Both prices can change before settlement.';
 }
+function recordedRouteTrial(record) {
+  let trial = $('routeTrial');
+  if (trial?.dataset.sample !== String(selected)) {
+    trial?.remove();
+    trial = document.createElement('details');
+    trial.id = 'routeTrial';
+    trial.dataset.sample = selected;
+    trial.innerHTML = `
+      <summary>Test the confidential route ${icon('down')}</summary>
+      <p>Change one contract on a copy of these quotes. Prices stay fixed and no money moves.</p>
+      <div class="contracts">
+        <span>Initial <code></code></span>
+        <span>Revised <code></code></span>
+        <span>Rechecked <code></code></span>
+      </div>
+      <label><input type="checkbox" id="changeContract">Use intents.near for the recheck</label>
+      <div role="status" id="trialResult"></div>`;
+    $('repeatNote').after(trial);
+  }
+  function update() {
+    const rows = record.rows.map(row => ({ ...row }));
+    if ($('changeContract').checked) rows[3].verifyingContract = 'intents.near';
+    trial.querySelectorAll('code').forEach((cell,i) => {
+      cell.textContent = rows[[0,1,3][i]].verifyingContract;
+    });
+    const goal = valueOf('target'), cap = valueOf('cap',18), floor = valueOf('floor');
+    const code = goal > 0n && cap > 0n && floor !== null && floor >= 0n
+      ? checkPlan({ ...record, rows, goal, cap, floor, t:Date.parse(rows[3].at) }) : null;
+    const pass = ['PREVIEW_CANDIDATE_ONLY','MINIMUM_SHORT','EXPECTED_SHORT','OVER_CAP'].includes(code);
+    $('trialResult').classList.toggle('pass', pass);
+    $('trialResult').textContent = pass ? 'Contract check passed · All three match'
+      : code === 'CHECK_DESTINATION' ? 'Contract mismatch · CHECK_DESTINATION'
+      : 'Cannot verify the contracts';
+  }
+  $('changeContract').onchange = update;
+  update();
+}
 function webReceiptLabels(isPublic) {
+  if (isPublic) $('routeTrial')?.remove();
+  else recordedRouteTrial(activeRecord);
   $('compTitle').textContent = isPublic ? 'Live route estimates' : 'Withdrawal quotes';
   $('comparison').querySelector('table').setAttribute('aria-label', isPublic ? 'USDT inputs and USDC outputs' : 'Withdrawal previews in USDC');
   const headers = $('comparison').querySelectorAll('th');
@@ -932,7 +1032,9 @@ function checkPlan(plan){
 }
 // Inlined by build.py so a file: page needs no server or imported scripts.
 const $ = id => document.getElementById(id);
-const localBuild = false && location.origin === 'http://127.0.0.1:4197';
+const codespaceBuild = false && location.protocol === 'https:' &&
+  document.querySelector('meta[name="netdue-codespace"]')?.content === location.origin;
+const localBuild = false && (codespaceBuild || location.origin === 'http://127.0.0.1:4197');
 const webBuild = true && (location.protocol === 'https:' || location.hostname === '127.0.0.1');
 const canPreview = localBuild || webBuild;
 const expiryTime = record => record.kind === 'public' ? record.expires : planExpiresAt(record);
@@ -965,6 +1067,7 @@ function trace() {
     ? 'No amounts are sent in this mode.'
     : webBuild ? (requests ? 'Last target checked in this tab: ' + lastTarget + ' USDC.' : 'No live quote requested yet.')
     : requests ? 'Requests in this tab: ' + requests + '. The last request contained only your target of ' + lastTarget + ' USDC.'
+    : codespaceBuild ? 'Only your target will go to your private GitHub Codespace.'
     : 'No preview requested yet. Only your target will go to the local server.';
   $('privateLabel').textContent = mode === 'own' ? 'Your entries stay in this browser' : 'Your limits stay in this browser';
   $('modalTrace').textContent = $('trace').textContent;
@@ -1222,7 +1325,7 @@ function render() {
   const goal = valueOf('target'), cap = valueOf('cap',18), floor = valueOf('floor');
   const demo = mode === 'demo', own = mode === 'own';
   $('floorHint').textContent = own ? 'Your exchange’s terms' : floor === 2500000n ? 'Kraken · Dec 2026' : 'Your minimum';
-  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…' : webBuild ? 'NEAR Intents via LI.FI' : 'Local preview';
+  $('scope').textContent = demo ? 'Recorded 28 Dec 2026' : own ? 'Offline comparison' : busy ? 'Checking quotes…' : webBuild ? 'NEAR Intents via LI.FI' : codespaceBuild ? 'Confidential preview' : 'Local preview';
   document.querySelector('.stamp use').setAttribute('href',demo ? '#calendar' : own ? '#lock' : '#bolt');
   $('higher').hidden = !(goal && floor > goal);
   $('higher').textContent = $('higher').hidden ? '' : 'Your deposit minimum is higher. ' +
@@ -1360,8 +1463,9 @@ $('go').onclick = async () => {
       }
       return;
     }
-    const response = await fetch('/check', { method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal }), signal: AbortSignal.timeout(660000) });
+    const response = await fetch('/check', { method: 'POST', cache: 'no-store', credentials: codespaceBuild ? 'same-origin' : 'omit', redirect: 'error',
+      headers: { 'Content-Type': 'application/json', ...(codespaceBuild ? {'X-NetDue-Origin': location.origin} : {}) },
+      body: JSON.stringify({ goal }), signal: AbortSignal.timeout(660000) });
     const data = await response.json();
     if (id !== requestId) return;
     if (!response.ok) failure = typeof data?.error === 'string' ? data.error : 'PREVIEW_UNAVAILABLE';
@@ -1460,7 +1564,17 @@ document.addEventListener('focusin',nearby);
 document.addEventListener('focusout',() => requestAnimationFrame(nearby));
 // A launcher link can select the tab. Only the request button submits a target.
 if (webBuild) setupWebsite();
-switchTo(webBuild ? (location.hash === '#recorded' ? 'demo' : 'new') : localBuild && location.hash === '#fresh' ? 'new' : 'demo');
+if (codespaceBuild) {
+  $('request').querySelector('.hint').textContent = 'Only your target goes to your private GitHub Codespace.';
+  $('new').querySelector('.full').textContent = 'Confidential preview';
+  $('new').querySelector('.short').textContent = 'Confidential';
+  $('new').setAttribute('aria-label','Confidential preview');
+  $('safety').querySelectorAll('p')[2].textContent = 'Your GitHub Codespace processes the target. The provider sees trial amounts, a disposable profile and a random destination. It may infer your target. Keep the forwarded port private.';
+  $('how').querySelectorAll('p')[1].textContent = 'Your confidential preview runs in your GitHub Codespace. Recorded examples are expired. Stop the Codespace when you finish.';
+  errors.PREVIEW_UNAVAILABLE[2] = 'Check that your Codespace is running and the forwarded port is still open, then try again.';
+}
+switchTo(webBuild ? (location.hash === '#recorded' ? 'demo' : 'new') : codespaceBuild || (localBuild && location.hash === '#fresh') ? 'new' : 'demo');
+if (webBuild && location.hash === '#confidential') openGuide('confidential');
 nearby();
 </script>
 </body>
