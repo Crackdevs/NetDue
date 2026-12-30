@@ -1,6 +1,18 @@
 # NetDue
 
-Can a contractor get at least 250 native USDC on Base using USDT on BNB Smart Chain, within a private spending cap? NetDue compares two separate quotes and checks the exchange minimum. This is a preview. No wallet, recipient address or money is needed.
+Can a contractor get at least 250 native USDC on Base using USDT on BNB Smart Chain, within a private spending cap? NetDue checks the quoted minimum, spending limit and exchange minimum. No wallet, recipient address or money is needed.
+
+**[Get a live quote](https://crackdevs.github.io/NetDue/)** · [Open the recorded example](https://crackdevs.github.io/NetDue/#recorded) · [Watch the local preview](https://crackdevs.github.io/NetDue/NetDue-Pitch.mp4)
+
+## Get a live quote on the website
+
+Enter your USDC target, USDT spending limit and receiving exchange’s deposit minimum. Choose **Get live quote**, then **View quote breakdown**. Change the spending limit or deposit minimum to recalculate in the browser. Only the button requests new estimates.
+
+The website checks Kraken’s public USDC service status on Base and requests an address-free [LI.FI route](https://docs.li.fi/introduction/user-flows-and-examples/requesting-route-fetching-quote) restricted to the NEAR Intents bridge. Your browser sends trial USDT amounts directly to LI.FI. The first equals your numerical target. LI.FI can infer the target, and both providers see network metadata. The spending limit and deposit minimum stay in the tab. No wallet or transaction data is requested.
+
+NetDue estimates a revised input from the initial minimum, rounds up to cents and adds one cent. Two fresh requests at that fixed input use 0.5% slippage. The lower quoted output must meet the higher of the target and deposit minimum. The input must fit the USDT cap. **BNB gas is separate.** The website clears estimates within 60 seconds. Routes depend on amount, liquidity, provider availability and [request limits](https://docs.li.fi/api-reference/rate-limits). If a route is unavailable the website explains the failure. It never substitutes historical prices.
+
+The web estimate is a public cross-chain route. The separate local service and recorded examples below use a confidential conversion and a withdrawal. Their quotes can differ. Neither flow signs a payment or confirms exchange credit.
 
 ## How to check the confidential route
 
@@ -23,7 +35,7 @@ Switching modes retains drafts in this tab and clears the confirmation checkbox.
 
 The folded N, custom lettering, token illustration and image prompt are in `assets/`. Both builds embed the assets. All text uses the system font.
 
-## Request a fresh preview
+## Request a local confidential preview
 
 ### Windows launcher
 
@@ -50,7 +62,7 @@ The single-user service binds to 127.0.0.1. Do not publish it. It checks Kraken�
 
 If the network, provider, required terms or status check is unavailable, no fresh pass is shown. Use **Open recorded quotes** to switch explicitly. If a preview expires, the amounts are cleared. Each attempt uses a new temporary profile. The optional CLI command `node live.mjs --plan 250` makes a real preview request and prints the selected fields to the terminal.
 
-## Compare the terms
+## Compare the local preview terms
 
 - USDC uses 6 decimals and the source USDT uses 18. The policy uses integer base units. Both the revised and repeated withdrawal minimums must meet the higher of the target and the stated exchange minimum. The displayed minimum is the lower of those two quotes.
 - The full maximum input must fit the cap. It is a funding requirement. Final spend can differ. The revised amount may not be the cheapest one. The ≈ symbol indicates a compact, rounded display. Select **Maximum up front** for all 18 decimals. When the amounts are less than 0.001 USDT apart, both display at full precision with trailing zeros trimmed. Decisions always use the original integers.
@@ -58,7 +70,7 @@ If the network, provider, required terms or status check is unavailable, no fres
 - The 250 case in `evidence/repeat.json` started at a 247.495248 minimum. A 252.540000 withdrawal quoted 250.009848 minimum, including on repeat. The maximum was 255.330999768089775327 USDT. The older text in `evidence/verification.txt` describes a **separate** prior Linux run. Never mix quotes from different runs.
 - Terms can change between conversion and withdrawal. No preview proves settlement, savings, account eligibility or exchange credit.
 
-## Privacy
+## Local preview privacy
 
 The browser compares the spending cap and exchange minimum in memory. The app writes no financial values to browser storage. The quote provider can see the disposable profile, trial amounts, random destination and network metadata. A target may be inferred. The public status request gives Kraken network metadata. FAR keeps internal activity off the public NEAR chain. Its operators and service providers can see details. A later Base withdrawal would be public and could be linked by amount and timing. Local budget checks are independent of FAR access controls.
 
@@ -87,7 +99,20 @@ python verify.py --isolated
 
 Alternatively set `NETDUE_CHROMIUM` to a Chrome or Chromium executable. Both scripts use the browser headlessly at 320, 390 and 1280 CSS pixels. The first opens both HTML builds with internet access disabled. The second supplies the local service page and deterministic preview responses directly to the browser. It can run alongside the Windows launcher. To test through a real local HTTP server, free port 4197 and run `python verify.py` without the flag. Both versions intercept quote requests and cannot verify provider uptime.
 
-## Package the demo
+## Build and test the website
+
+Run the following from the Git checkout with Python and Playwright installed. The pitch video already lives in `docs/`. For a source-only archive, add your own `docs/NetDue-Pitch.mp4`.
+
+```sh
+python build.py --site-dir docs
+node --test public-route.test.mjs
+python check_website.py
+python check_website.py --live --expiry
+```
+
+The browser test simulates an unavailable status feed by default. Only `--live` contacts the providers. Use `--url https://crackdevs.github.io/NetDue/` to check the published site. GitHub Pages serves only `main:/docs`. Rebuild that folder whenever you change the frontend. The local server is never deployed.
+
+## Package the offline demo
 
 Run `python release.py --out ../release --pitch ../NetDue-Pitch.mp4` with the path to a local pitch video. This regenerates both pages, checks the source archive and builds `NetDue-Website.zip`. The static site contains the offline checker as `index.html`, a source download and the video. The website supports recorded and manual checks. Fresh requests require the separate local service. Keep the Windows runtime private. Its build instructions are in [windows/BUILD.md](windows/BUILD.md).
 

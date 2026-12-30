@@ -40,7 +40,7 @@ def bundle(name):
     )
 
 
-def build(review_dir=None):
+def build(review_dir=None, site_dir=None):
     adaptive = load("captures/adaptive.json")
     repeat = load("evidence/repeat.json")
     status = load("captures/status.json")
@@ -68,10 +68,23 @@ def build(review_dir=None):
             .replace("%%CASES%%", embed(comparison["rows"])))
     assert "%%" not in page
     for name, local in [("NetDue.html", False), ("index.html", True)]:
-        html = page.replace("LOCAL_BUILD", "true" if local else "false")
+        html = page.replace("LOCAL_BUILD", "true" if local else "false").replace("WEB_BUILD", "false")
         if local:
             html = html.replace("default-src 'none'", "default-src 'none'; connect-src 'self'")
         (root / name).write_bytes(html.encode("utf-8"))
+
+    if site_dir:
+        # A separate, HTTPS-only browser build. Never publish the local CLI server.
+        site_dir = Path(site_dir)
+        if site_dir.resolve() == root.resolve():
+            raise ValueError("Use a separate website directory")
+        site_dir.mkdir(exist_ok=True, parents=True)
+        public = (page.replace("LOCAL_BUILD", "false").replace("WEB_BUILD", "true")
+                  .replace("default-src 'none'", "default-src 'none'; connect-src https://li.quest https://status.kraken.com")
+                  .replace("'use strict';", "'use strict';\n" + bundle("public-route.mjs") + "\n" + bundle("website.mjs"))
+                  .replace('<button id="localHelp"', '<a href="https://github.com/Crackdevs/NetDue" rel="noopener noreferrer" target="_blank">Source code</a>'
+                           '<a href="./NetDue-Pitch.mp4">Pitch video</a><button id="localHelp"'))
+        (site_dir / "index.html").write_bytes(public.encode("utf-8"))
 
     if review_dir:
         # Review only. The links are relative so no remote host is contacted.
@@ -93,4 +106,6 @@ def build(review_dir=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--review-dir", type=Path, help="Also write a review page beside the source ZIP and video")
-    build(parser.parse_args().review_dir)
+    parser.add_argument("--site-dir", type=Path, help="Build the live, address-free website in a separate directory")
+    args = parser.parse_args()
+    build(args.review_dir, args.site_dir)

@@ -12,6 +12,7 @@ PROJECT = """
 index.html NetDue.html template.html.in styles.css app.mjs
 benchmark.mjs replay.mjs policy.mjs candidate.mjs live.mjs server.mjs
 policy.test.mjs server.test.mjs verify.py offline.py
+public-route.mjs public-route.test.mjs website.mjs check_website.py
 assets/README.md assets/mark.svg assets/route.webp assets/wordmark.svg
 captures/adaptive.json captures/check.json captures/contracts.json
 captures/final.json captures/results.json captures/status.json captures/tests.txt
